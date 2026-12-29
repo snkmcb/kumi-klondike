@@ -23,19 +23,23 @@ You can undo or start another move while cards are moving or turning over. Turn 
 - **Pause** or **Esc** pauses play. Click **Resume** or press **Esc** to continue. Time runs from the first successful action to victory, excluding pauses and time minimized. Undo leaves the clock running.
 - **New Game** or **Ctrl+N** immediately replaces the current deal and clears undo history during play.
 
+### Table color and session records
+
+Pause and click **Midnight blue felt** to switch between green and blue. The board changes immediately. The pause and victory screens show your wins and fastest winning time. Both records and the felt color carry over to new deals until you close the game.
+
 ### Keyboard play
 
 Focus starts on the stock. Press **Enter** or **Space** to draw, select a card or play the selection at the focused pile. A blue outline marks focus. Select the same card again to clear the selection.
 
 Use **Left** and **Right** to cycle through piles in the current row. **Down** from the top row jumps to the corresponding tableau column. Use **Up** and **Down** to choose the first card of a run. **Up** above the first face-up card returns to the top row.
 
-Press **Esc** to pause. **Enter**, **Space** or **Esc** resumes at the same card. On the victory screen these keys start a new deal.
+Press **Esc** to pause. Focus starts on **Resume**. Use **Down** and **Up** to move between Resume and the felt switch. **Enter** or **Space** activates the focused control. **Esc** resumes at the same card. On the victory screen these keys start a new deal.
 
 ### Gamepad play
 
 Use the **D-pad** or **left stick** on an XInput controller to move the blue outline as with the arrow keys. Hold a direction to repeat. Press **A** to draw, select or play a card. Press **B** to pause.
 
-During play, **X** undoes one action and **Y** immediately starts a new deal, clearing undo history. In a dialog, **A** or **B** resumes play or starts a new deal after victory.
+During play, **X** undoes one action and **Y** immediately starts a new deal, clearing undo history. While paused, move up or down and press **A** to activate the focused control. **B** resumes play. After victory, **A** or **B** starts a new deal.
 
 ## Build on Windows
 

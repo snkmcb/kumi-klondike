@@ -44,7 +44,8 @@ UiDrawList Table::frame() const {
     using namespace klondike;
     UiDrawList list;
     auto& out = list.commands;
-    out.emplace_back(DrawRect{{{}, size}, {.055f, .305f, .278f, 1}});
+    const Color felt = hud.midnight() ? Color{.09f, .16f, .30f, 1} : Color{.055f, .305f, .278f, 1};
+    out.emplace_back(DrawRect{{{}, size}, felt});
     auto sprite = [&](Rect r, int n) {
         out.emplace_back(DrawImage{r,
                                    deck_image,

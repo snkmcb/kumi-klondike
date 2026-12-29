@@ -40,7 +40,12 @@ bool Table::move(Pick from, int to, Point release) {
             animation.origins.push_back(r);
         }
     }
-    return game.move(from, to);
+    if (!game.move(from, to)) return false;
+    if (game.board().won()) {
+        if (!wins || int(elapsed) < bestSeconds) bestSeconds = int(elapsed);
+        hud.sessionResult(++wins, bestSeconds);
+    }
+    return true;
 }
 void Table::cancel() {
     held = selected = {};
@@ -110,6 +115,10 @@ void Table::key(Key k, CommandSource source) {
             hud.dispatch(Activate{}, source);
         else if (k == Key::escape)
             hud.dispatch(Cancel{}, source);
+        else if (k == Key::down)
+            hud.dispatch(Navigate{Direction::down}, source);
+        else if (k == Key::up)
+            hud.dispatch(Navigate{Direction::up}, source);
         act(hud.consume());
         return;
     }

@@ -18,6 +18,14 @@ The same logical viewport drives card layout and HUD resizing. The minimum clien
 
 The Hint command on Kumihimo 92d21c03 uses a string signal for the footer and game-owned outlines for the preview. The table stores pile and card indices so each frame uses the current card bounds. Grouping Hint and Undo in a nested row keeps both click targets fixed when the footer text changes width. The interaction test checks the outlines at 960 × 640, 1100 × 760 and 880 × 608 logical units. Existing commands and layout controls covered this interaction without an upstream change.
 
+## Pause settings and session records
+
+Players can preview a felt color without leaving the pause dialog or advancing game time. On Kumihimo 92d21c03 the [Game UI example](https://github.com/animu-sphere/kumihimo/blob/92d21c03/examples/game-ui/ui/game-ui.kumihimo) shows how to bind a Switch. The board reads the same signal through the HUD, so the host needs no second copy of the setting. The table updates the win count and best time on the winning move. Refreshing the dialog cannot count a win twice.
+
+Use lower-case names such as `blue_felt` for bindings. The initial `blueFelt` spelling produced a `binding_name` diagnostic followed by `invalid_identifier` and `unknown_action` for the generated activation event. Correcting the name cleared all three diagnostics. The first diagnostic identified the host error. No upstream fix was needed.
+
+Resume comes first to receive initial focus. Up and Down dispatch `Navigate` inside the dialog. The pointer test now locates each dialog control by its ID and inspected border box so changes to the number of rows do not invalidate click coordinates.
+
 ## Keyboard focus across dialogs
 
 On Kumihimo 92d21c03, the board cards are sprites without runtime node IDs. The table keeps the focused pile and card index while a dialog is open and draws the focus outline from current geometry after resume. This also works across a resize. A new deal resets keyboard focus to the stock.
