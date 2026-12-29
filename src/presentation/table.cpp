@@ -57,18 +57,78 @@ void Table::act(Action a) {
     animation = {};
     cancel();
     if (a == Action::deal) {
+        if (focus.pile >= 0) focus = {klondike::stock, 0};
         game = klondike::Game(klondike::deal(std::random_device{}()));
         stopped = started = false;
         elapsed = 0;
     } else if (!game.board().won()) {
         if (a == Action::pause) stopped = !stopped;
-        if (a == Action::undo && !stopped) game.undo();
+        if (a == Action::undo && !stopped && game.undo() && focus.pile >= 0) focus = top(focus.pile);
     }
     sync();
 }
+Table::Pick Table::top(int pile) const { return {pile, std::max(0, game.board().count(pile) - 1)}; }
+bool Table::activate(Pick target) {
+    using namespace klondike;
+    if (target.pile == stock) {
+        if (!game.draw()) return false;
+        if (game.board().count(waste) && hud.runtime.motion() == Motion::full) {
+            animation.destination = top(waste);
+            animation.origins.push_back(area(stock));
+        }
+    } else if (!move(selected, target.pile, {})) {
+        selected = target != selected && game.board().movable(target) ? target : Pick{};
+        return false;
+    }
+    return true;
+}
+void Table::key(Key k) {
+    using namespace klondike;
+    bool confirm = k == Key::enter || k == Key::space;
+    if (stopped || game.board().won()) {
+        if (confirm)
+            hud.dispatch(Activate{}, CommandSource::keyboard);
+        else if (k == Key::escape)
+            hud.dispatch(Cancel{}, CommandSource::keyboard);
+        act(hud.consume());
+        return;
+    }
+    if (k == Key::escape) return act(Action::pause);
+    if (boardPress) return;
+    if (focus.pile < 0) focus = top(stock);
+    int p = focus.pile;
+    if (confirm) {
+        animation = {};
+        if (activate(focus)) {
+            selected = {};
+            started = true;
+            focus = top(p);
+            sync();
+        }
+    } else if (k == Key::left || k == Key::right) {
+        int first = p < tableau ? stock : tableau;
+        int last = p < tableau ? tableau - 1 : end - 1;
+        if (k == Key::left)
+            focus = top(p == first ? last : p - 1);
+        else
+            focus = top(p == last ? first : p + 1);
+    } else if (k == Key::down) {
+        if (p < tableau)
+            focus = top(tableau + p + (p >= foundation));
+        else if (focus.index < top(p).index)
+            ++focus.index;
+    } else if (k == Key::up && p >= tableau) {
+        if (focus.index > game.board().hidden[p])
+            --focus.index;
+        else {
+            int column = p - tableau;
+            focus = top(column - (column >= foundation));
+        }
+    }
+}
 void Table::point(decltype(InputEvent::data) data) {
     using namespace klondike;
-    if (std::holds_alternative<PointerCancel>(data)) cancel();
+    if (std::holds_alternative<PointerCancel>(data) && boardPress) cancel();
     if (!boardPress) {
         bool claimed = hud.dispatch(data);
         if (auto action = hud.consume(); action != Action::none) {
@@ -79,6 +139,7 @@ void Table::point(decltype(InputEvent::data) data) {
     }
     if (auto d = std::get_if<PointerDown>(&data)) {
         // A new gesture always picks against the committed board.
+        focus = {};
         animation = {};
         press = cursor = d->position;
         // End the unclaimed UI press before the board takes exclusive ownership.
@@ -94,17 +155,8 @@ void Table::point(decltype(InputEvent::data) data) {
         bool changed = false;
         if (dragging)
             changed = move(held, target.pile, u->position);
-        else if (target == hit(press)) {
-            if (target.pile == stock) {
-                changed = game.draw();
-                if (changed && game.board().count(waste) && hud.runtime.motion() == Motion::full) {
-                    animation.destination = {waste, game.board().count(waste) - 1};
-                    animation.origins.push_back(area(stock));
-                }
-            } else if (!(changed = move(selected, target.pile, u->position))) {
-                selected = held == selected ? Pick{} : held;
-            }
-        }
+        else if (target == hit(press))
+            changed = activate(target);
         if (changed || dragging) selected = {};
         if (changed) {
             started = true;

@@ -728,12 +728,28 @@ struct App {
             case WM_CAPTURECHANGED:
                 if (std::exchange(dragging, false)) game.point(PointerCancel{mouse});
                 return 0;
-            case WM_KEYDOWN:
-                if (!(lparam & (1 << 30))) {
-                    if (wparam == VK_ESCAPE) game.act(Action::pause);
-                    if (wparam == 'Z' && GetKeyState(VK_CONTROL) < 0) game.act(Action::undo);
+            case WM_KEYDOWN: {
+                bool repeat = lparam & (1 << 30);
+                if (GetKeyState(VK_CONTROL) < 0) {
+                    if (!repeat && !game.stopped && !game.game.board().won()) {
+                        if (wparam == 'Z') game.act(Action::undo);
+                        if (wparam == 'N') game.act(Action::deal);
+                    }
+                } else if (wparam == VK_LEFT)
+                    game.key(Key::left);
+                else if (wparam == VK_RIGHT)
+                    game.key(Key::right);
+                else if (wparam == VK_UP)
+                    game.key(Key::up);
+                else if (wparam == VK_DOWN)
+                    game.key(Key::down);
+                else if (!repeat) {
+                    if (wparam == VK_ESCAPE) game.key(Key::escape);
+                    if (wparam == VK_RETURN) game.key(Key::enter);
+                    if (wparam == VK_SPACE) game.key(Key::space);
                 }
                 return 0;
+            }
             case WM_GETMINMAXINFO: {
                 RECT smallest{0, 0, static_cast<LONG>(800 * scale), static_cast<LONG>(600 * scale)};
                 AdjustWindowRectExForDpi(&smallest, WS_OVERLAPPEDWINDOW, FALSE, 0, GetDpiForWindow(window));
@@ -897,16 +913,23 @@ struct App {
             ++step;
             return;
         }
-        if (step == 0) capture_next = true;
+        if (step == 0) {
+            game.key(Key::down);
+            capture_next = true;
+        }
         if (step == 2) resize({1100, 760});
-        if (step == 3) game.act(Action::pause);
+        if (step == 3) game.key(Key::escape);
         if (step == 4) capture_next = true;
         if (step == 5) {
             require(captures == 2 && game.stopped, "Missing paused capture");
             scale *= 1.25f;
             swapchain_stale = true;
         }
-        if (step == 6) require(game.size.width > 875 && game.size.width < 885, "Unexpected scaled layout");
+        if (step == 6) {
+            require(game.size.width > 875 && game.size.width < 885, "Unexpected scaled layout");
+            game.key(Key::enter);
+            require(!game.stopped && game.focus.pile == klondike::tableau, "Lost keyboard focus on resize");
+        }
         if (step++ == 7) quit = true;
     }
 };

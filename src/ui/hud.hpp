@@ -7,7 +7,8 @@ enum class Action { none, deal, undo, pause };
 struct Hud {
     explicit Hud(kumihimo::Size viewport);
     void update(int score, int seconds, bool stopped, bool finished);
-    bool dispatch(decltype(kumihimo::InputEvent::data) data);
+    bool dispatch(decltype(kumihimo::InputEvent::data) data,
+                  kumihimo::CommandSource source = kumihimo::CommandSource::pointer);
     Action consume();
 
     kumihimo::PlaceholderTextShaper text;

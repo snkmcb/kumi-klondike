@@ -41,9 +41,8 @@ void Hud::update(int score, int seconds, bool stopped, bool finished) {
     }));
 }
 
-bool Hud::dispatch(decltype(InputEvent::data) data) {
-    return take(runtime.dispatch(InputEvent{std::chrono::microseconds{++events}, data}, CommandSource::pointer))
-        .claimed;
+bool Hud::dispatch(decltype(InputEvent::data) data, CommandSource source) {
+    return take(runtime.dispatch(InputEvent{std::chrono::microseconds{++events}, data}, source)).claimed;
 }
 
 Action Hud::consume() { return std::exchange(pending, Action::none); }

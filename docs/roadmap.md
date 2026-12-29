@@ -9,7 +9,7 @@ The project uses a playable game to evaluate Kumihimo as a game UI runtime. Each
 | 2. Board | Implemented | Click and drag interactions, shared geometry and highlighted destinations |
 | 3. HUD | Implemented | External views, two clocks, pause, victory and restart through the interaction test |
 | 4. Animation | Implemented | The interaction test checks stock draws, Undo during travel and reveal, and immediate placement under reduced motion. |
-| 5. Navigation | Planned | Complete a deal using only a keyboard or gamepad. Restore focus after dialogs close. |
+| 5. Navigation | Keyboard implemented | The interaction test finishes a deal with keys, restores focus after pause and returns to the stock after victory. Gamepad input remains untested and unimplemented. |
 | 6. Guidance | Planned | Keep hints aligned with cards across resize and scale changes. |
 | 7. Customization | Planned | Exercise reusable controls with themes, settings and statistics. |
 | 8. Regression and performance | Planned | Record repeatable deals and input, inspect semantics and measure CPU and GPU frame costs. |

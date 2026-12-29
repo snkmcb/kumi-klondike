@@ -16,6 +16,12 @@ The host emits board primitives and textured quads before the HUD commands in on
 
 The same logical viewport drives card layout and HUD resizing. The minimum client area is 800 by 600 logical units. Long runs reduce card size to keep the exposed corners readable. Resizing cancels a board gesture.
 
+## Keyboard focus across dialogs
+
+On Kumihimo 92d21c03, the board cards are sprites without runtime node IDs. The table keeps the focused pile and card index while a dialog is open and draws the focus outline from current geometry after resume. This also works across a resize. A new deal resets keyboard focus to the stock.
+
+The [modal guide](https://github.com/animu-sphere/kumihimo/blob/92d21c03/docs/guides/modal-dialog.md) and Vulkan menu example cover the runtime side. Dispatch one logical `Activate` or `Cancel` with keyboard source while the dialog owns input. Outside dialogs, a previous pointer press can leave a HUD button focused, so the table handles board activation directly. The interaction test checks initial focus on Resume and New Game and plays through both dialogs. This is host routing policy. No upstream change is needed.
+
 ## Input finding for upstream documentation
 
 **Status** — Candidate for a documentation or example request. The host workaround is covered by the interaction test. Check existing upstream guidance and issues before filing.
