@@ -6,32 +6,29 @@ Use the [upstream reporting workflow](../AGENTS.md#report-findings-to-kumihimo) 
 
 The original host embedded absolute build paths. Moving the executable could silently load the developer's HUD and shaders while the build tree existed. The Windows host now resolves both asset directories from the executable path. Kumihimo v0.12.0 accepts the same view sources and shader bytes without changes. This was a host packaging issue and needs no upstream report.
 
-The [Release ZIP check](development.md#package-for-windows) passed on an RTX A5000 with the pinned revision. The extraction path included spaces and Japanese characters. Each smoke run started from a separate empty working directory outside the build tree. Both pairs of captures matched byte for byte across renderers, with aligned HUD bars and a centered pause dialog. A clean PC without development tools and other GPU drivers remain unverified.
+The [Release ZIP check](development.md#package-for-windows) passed on an RTX A5000 with Kumihimo v0.12.0. The extraction path included spaces and Japanese characters. Each smoke run started from a separate empty working directory outside the build tree. Both pairs of captures matched byte for byte across renderers, with aligned HUD bars and a centered pause dialog. A clean PC without development tools and other GPU drivers remain unverified.
 
 ## Baseline
 
-The Windows build uses [Kumihimo v0.12.0](https://github.com/animu-sphere/kumihimo/tree/6f669b62075a5f1cedb7a8cf5e8092e2ec247846). The Win32 and Vulkan host in [main.cpp](../src/platform/windows/main.cpp) adapts the upstream Game UI window example under [Apache 2.0](../licenses/Kumihimo.txt). The build also includes the settings starter's Win32 glyph rasterizer. These example paths tie the host to a source checkout.
+The Windows build uses [Kumihimo v0.12.1](https://github.com/animu-sphere/kumihimo/tree/c1327263ed5a143db5814992a8b9f98af2536539). The Win32 and Vulkan host in [main.cpp](../src/platform/windows/main.cpp) adapts the upstream Game UI window example under [Apache 2.0](../licenses/Kumihimo.txt). The build also includes the settings starter's Win32 glyph rasterizer. These example paths tie the host to a source checkout.
 
 [Kumihimo #753](https://github.com/animu-sphere/kumihimo/issues/753) (withdrawn, closed) proposed a shared presentation adapter. The [UI portability requirement](architecture.md) already holds for this experiment. Both paths use the same HUD and dialog sources in `ui/` and `src/ui/`. The Vulkan annotations in [felt.slang](../src/platform/windows/felt.slang) belong to the game renderer. Both paths use Vulkan, so portability across graphics APIs remains unverified.
 
 ## HUD text shaping
 
-The [optional typography check](development.md#compare-hud-text-shaping) uses Kumihimo v0.12.0 with HarfBuzz 10.2.0 and FreeType 2.13.3. The host supplies a borrowed `TextShaper` when mounting the HUD. No view or style changes are needed to compare fonts.
+The [optional typography check](development.md#compare-hud-text-shaping) uses Kumihimo v0.12.1 with HarfBuzz 10.2.0 and FreeType 2.13.3. The host supplies a borrowed `TextShaper` when mounting the HUD. No view or style changes are needed to compare fonts.
 
-Keep shaping and rasterization paired. The settings starter's Win32 rasterizer interprets placeholder IDs as Unicode scalars. A real shaper returns indices into specific faces. For production rendering, follow the [Vulkan menu example](https://github.com/animu-sphere/kumihimo/blob/6f669b62075a5f1cedb7a8cf5e8092e2ec247846/examples/vulkan-menu/host/menu.hpp) and let the same `FontShaper` outlive both the HUD and the glyph cache. Normal play still uses the placeholder and Windows glyphs.
+Keep shaping and rasterization paired. The settings starter's Win32 rasterizer interprets placeholder IDs as Unicode scalars. A real shaper returns indices into specific faces. For production rendering, follow the [Vulkan menu example](https://github.com/animu-sphere/kumihimo/blob/c1327263ed5a143db5814992a8b9f98af2536539/examples/vulkan-menu/host/menu.hpp) and let the same `FontShaper` outlive both the HUD and the glyph cache. Normal play still uses the placeholder and Windows glyphs.
 
 At 960 × 640, the score and time moved from x = 379.5 to 400.991 as their width changed from 216 to 188.416 logical units. All three viewport sizes kept guidance visible and focused Resume or New Game on dialog entry. Noto Sans formed one glyph for `fi`. For `Aス`, the Latin face alone produced glyph zero and a `missing_glyph` warning. Adding Noto Sans JP as fallback preserved the Latin face for A and supplied the second glyph without a warning. Both bitmaps had nonzero coverage.
 
-### Auto-sized dialog wraps a label one float step below its natural width
+### Session records in auto-sized dialogs
 
-[Kumihimo #754](https://github.com/animu-sphere/kumihimo/issues/754) (open bug report) tracks this rounding case. Related issue [#440](https://github.com/animu-sphere/kumihimo/issues/440) covers a genuinely narrower container. The rounding case remains unverified on upstream main.
+**Resolved in v0.12.1.** [Kumihimo #754](https://github.com/animu-sphere/kumihimo/issues/754) closed with [#755](https://github.com/animu-sphere/kumihimo/pull/755) at [e4a32235](https://github.com/animu-sphere/kumihimo/commit/e4a32235d7ad2795be6678f004def09ce8c06f99). Kumihimo now tolerates up to 1/64 logical unit of rounding error when deciding whether to wrap. Both shapers used here include the fix.
 
-- **Affected area** — Dialog layout and constrained text measurement.
-- **Environment** — Kumihimo `6f669b62075a5f1cedb7a8cf5e8092e2ec247846`, Windows x64, MSVC 19.51 Release, vcpkg x64-windows and the [supported font fixtures](https://github.com/animu-sphere/kumihimo/blob/6f669b62075a5f1cedb7a8cf5e8092e2ec247846/docs/reference/support-matrix.md). No GPU required.
-- **Steps** — Run the [typography check](development.md#compare-hud-text-shaping) at 880 × 608. Mount the [HUD](../ui/hud.kumihimo) with Noto Sans Regular as face 0. Call `sessionResult(12, 185)` and `update(625, 754, true, false)`. Compare the unconstrained 16-unit measurement of `Session wins  12      Best  03:05` with the session Text border box in `runtime.inspection()` and the line count in `runtime.frame()`.
-- **Expected** — The auto-sized panel has room for its widest label on one line.
-- **Observed** — The panel measures 262.911987305 across. After 34 units of insets the label gets 228.911987305, one float step below its natural 228.912002563. The label occupies two lines, 43.584 units high. This also occurs at 960 × 640 and 1100 × 760 and in the victory dialog.
-- **Evidence** — The placeholder measures 264 and stays on one line. The production run matches shaping at `std::nextafter(naturalWidth, 0.f)`. The test accepts that specific wrap or a single line. When upgrading, recheck the output and tighten the assertion once fixed. The game retains the placeholder while production rendering is under evaluation.
+On v0.12.0 (6f669b62), calling `sessionResult(12, 185)` with Noto Sans Regular made `Session wins  12      Best  03:05` the widest label in both dialogs. Subtracting 34 units of insets from the panel width left 228.911987305 units, one float step below the natural width of 228.912002563. The record wrapped to two lines in Pause and Victory. The placeholder stayed on one line.
+
+The [typography regression](../tests/typography.cpp) now requires the rendered record to match the unconstrained single-line run. On Windows x64 Release it failed on v0.12.0 at 880 × 608 with Noto Sans. On v0.12.1 (c1327263), both shapers kept the record on one line in both dialogs at 880 × 608, 960 × 640 and 1100 × 760.
 
 ## Composition
 

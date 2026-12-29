@@ -2,7 +2,6 @@
 #include "ui/hud.hpp"
 #include <kumihimo/fonts/font_shaper.hpp>
 #include <algorithm>
-#include <cmath>
 #include <filesystem>
 #include <fstream>
 
@@ -44,20 +43,11 @@ float checkLayout(TextShaper& text, Size viewport) {
             const auto [x, y] = draw->origin;
             const auto [width, height] = run.metrics.size;
 
-            // A fractional width can lose one float step inside the auto-sized dialog.
-            if (screen && std::ranges::equal(run.glyphs, session.glyphs, [](const Glyph& a, const Glyph& b) {
-                    return a.id == b.id && a.font == b.font && a.cluster == b.cluster;
-                })) {
+            require(run.metrics.lines == 1, "Unexpected HUD wrapping");
+            if (screen && run == session) {
                 foundSession = true;
-                if (run.metrics.lines != 1) {
-                    const auto limit = std::nextafter(session.metrics.size.width, 0.f);
-                    const auto wrapped = app::take(text.shape(record, {}, {.max_width = limit}));
-                    require(run.metrics.lines == 2 && run == wrapped, "Unexpected session wrapping");
-                }
                 std::cout << label << " session lines=" << run.metrics.lines
                           << " natural width=" << session.metrics.size.width << '\n';
-            } else {
-                require(run.metrics.lines == 1, "Unexpected HUD wrapping");
             }
             require(x >= 0 && y >= 0 && x + width <= viewport.width && y + height <= viewport.height,
                     "Offscreen HUD label");
