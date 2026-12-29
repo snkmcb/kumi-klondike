@@ -16,12 +16,17 @@ if(KLONDIKE_APP)
     src/presentation/board.cpp
     src/presentation/table.cpp
     src/ui/hud.cpp
+    src/platform/windows/assets.cpp
   )
   target_link_libraries(klondike_table PUBLIC klondike_rules kumihimo::core)
-  foreach(view IN ITEMS hud.kumihimo hud.style.kumihimo)
-    configure_file("ui/${view}" "ui/${view}" COPYONLY)
-  endforeach()
-  target_compile_definitions(klondike_table PRIVATE KLONDIKE_UI_DIR="${CMAKE_CURRENT_BINARY_DIR}/ui")
+  # The game and headless HUD tests share the configuration's runtime directory.
+  set(runtime_dir "$<TARGET_FILE_DIR:klondike>")
+  set(views "${CMAKE_CURRENT_SOURCE_DIR}/ui/hud.kumihimo" "${CMAKE_CURRENT_SOURCE_DIR}/ui/hud.style.kumihimo")
+  add_custom_target(stage-ui
+    COMMAND "${CMAKE_COMMAND}" -E make_directory "${runtime_dir}/ui"
+    COMMAND "${CMAKE_COMMAND}" -E copy_if_different ${views} "${runtime_dir}/ui"
+    VERBATIM)
+  add_dependencies(klondike_table stage-ui)
 
   add_executable(klondike
     src/platform/windows/main.cpp
@@ -31,10 +36,8 @@ if(KLONDIKE_APP)
   target_link_libraries(klondike PRIVATE klondike_table kumihimo::vulkan user32 gdi32 imm32 gdiplus xinput)
   target_include_directories(klondike PRIVATE "${kumihimo_SOURCE_DIR}/examples/vulkan-menu")
   target_include_directories(klondike PRIVATE "${kumihimo_SOURCE_DIR}/examples/settings-starter")
-  target_compile_definitions(klondike PRIVATE SHADER_DIR="${kumihimo_BINARY_DIR}/backends/vulkan/shaders")
 
-  set(game_shaders "${CMAKE_CURRENT_BINARY_DIR}/shaders")
-  target_compile_definitions(klondike PRIVATE GAME_SHADER_DIR="${game_shaders}")
+  set(game_shaders "${CMAKE_CURRENT_BINARY_DIR}/felt-shaders")
   foreach(stage IN ITEMS vertex fragment)
     set(output "${game_shaders}/felt.${stage}.spv")
     add_custom_command(OUTPUT "${output}"
@@ -43,8 +46,24 @@ if(KLONDIKE_APP)
         -target spirv -profile spirv_1_3 -entry ${stage}Main -stage ${stage}
         -fvk-use-entrypoint-name -o "${output}"
       DEPENDS src/platform/windows/felt.slang VERBATIM)
-    target_sources(klondike PRIVATE "${output}")
+    list(APPEND felt_outputs "${output}")
   endforeach()
+  add_custom_target(stage-shaders
+    COMMAND "${CMAKE_COMMAND}" -E make_directory "${runtime_dir}/shaders"
+    COMMAND "${CMAKE_COMMAND}" -E copy_if_different
+      ${KUMIHIMO_VULKAN_PRIMITIVE_SHADERS} ${felt_outputs} "${runtime_dir}/shaders"
+    DEPENDS kumihimo_vulkan_shaders ${felt_outputs} VERBATIM)
+  add_dependencies(klondike stage-shaders)
+
+  install(TARGETS klondike RUNTIME DESTINATION . COMPONENT Game)
+  install(FILES ${views} DESTINATION ui COMPONENT Game)
+  install(FILES ${KUMIHIMO_VULKAN_PRIMITIVE_SHADERS} ${felt_outputs} DESTINATION shaders COMPONENT Game)
+  install(FILES LICENSE THIRD_PARTY_NOTICES.md DESTINATION . COMPONENT Game)
+  install(FILES licenses/Kumihimo.txt DESTINATION licenses COMPONENT Game)
+  set(CPACK_GENERATOR ZIP)
+  set(CPACK_PACKAGE_FILE_NAME "Kumi-Klondike-Windows-${CMAKE_VS_PLATFORM_NAME}")
+  set(CPACK_INSTALL_CMAKE_PROJECTS "${CMAKE_BINARY_DIR};${PROJECT_NAME};Game;/")
+  include(CPack)
 
   set(comparison "${CMAKE_CURRENT_BINARY_DIR}/composition")
   add_custom_target(compare-renderers

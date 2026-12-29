@@ -6,11 +6,20 @@ Start with the [Windows build](../README.md#build-on-windows). Run the commands 
 
 Pull requests and pushes to `main` run [standalone rules](../.github/workflows/ci.yml) with GCC, Clang and MSVC. Setting `KLONDIKE_APP=OFF` skips the Vulkan SDK installation and the Kumihimo download and build.
 
-For changes to the HUD, host or dependency pin, use the local Windows checks below or select **Windows application** and **Run workflow** in GitHub Actions. This [manual workflow](../.github/workflows/windows.yml) builds Kumihimo from source and runs both rules and interaction tests. The smoke test, screenshots and benchmarks require a desktop and GPU and run locally.
-
-The Windows job builds the application with MSVC and runs both rules and interaction tests. Use the commands below to reproduce those checks locally. The Vulkan smoke test, screenshots and benchmarks require a desktop and GPU and run separately.
+For changes to the HUD, host or dependency pin, use the local Windows checks below or select **Windows application** and **Run workflow** in GitHub Actions. The [Windows workflow](../.github/workflows/windows.yml) builds Kumihimo from source with MSVC, runs rules and interaction tests, checks the Release ZIP contents and uploads the ZIP as the `windows-x64` artifact. Manual runs never publish a release, even when run on a tag. Smoke tests, screenshots and benchmarks require a desktop and GPU and run locally.
 
 The Windows job verifies the Vulkan SDK 1.4.350.0 installer against the SHA-256 from [LunarG's file list](https://vulkan.lunarg.com/sdk/files.json). When upgrading, update the version and checksum together and check that the bundled `slangc -version` matches the version Kumihimo requires.
+
+### Publish a Windows release
+
+Push a new tag of the form `vMAJOR.MINOR.PATCH` on the tested commit. Each part must contain digits only. For example, after checking the [unpacked ZIP](#package-for-windows) at the intended commit, replace the example version below with the next release version.
+
+```powershell
+git tag -a v1.2.3 -m "Kumi Klondike v1.2.3"
+git push origin refs/tags/v1.2.3
+```
+
+After the Windows job succeeds, a separate job checks that the tag still points to the tested commit and publishes a GitHub Release with generated notes and `Kumi-Klondike-v1.2.3-Windows-x64.zip`. Only that job has write access. Branch pushes, tag deletions and tags with prerelease suffixes skip publication. Use a fresh version for a corrected release.
 
 ## Use a local Kumihimo checkout
 
@@ -34,6 +43,23 @@ cmake --build build/win --config Release --target format-check
 ```
 
 The first command rewrites files. The second reports differences without modifying files. Use four spaces for Kumihimo views and two spaces for CMake.
+
+## Package for Windows
+
+After configuring the x64 Visual Studio build, create the Release ZIP and check the unpacked executable from a different working directory. This check uses the Vulkan validation layer. See [Play](../README.md#play) for normal runtime requirements.
+
+```powershell
+cmake --build build/win --config Release --target package
+$destination = Join-Path $env:TEMP ("Klondike " + [guid]::NewGuid())
+Expand-Archive build/win/Kumi-Klondike-Windows-x64.zip $destination
+Push-Location $destination
+try {
+    .\Kumi-Klondike-Windows-x64\klondike.exe --smoke
+    if ($LASTEXITCODE) { throw "Packaged game smoke failed" }
+} finally { Pop-Location }
+```
+
+Inspect the two PPMs in the temporary directory. Repeat with `--smoke-independent` in a separate directory to exercise the felt shaders. The CPack Game component includes the executable, both UI files, compiled shaders, the project license, Kumihimo license and third-party notices. It uses system fonts and relies on the installed Windows and graphics runtimes.
 
 ## Run the rules in isolation
 

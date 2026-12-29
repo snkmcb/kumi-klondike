@@ -12,10 +12,6 @@ Check OS and device behavior beyond simulated input. Record results for a physic
 
 Let players adjust HUD appearance and scale. Add regression tests across multiple viewport sizes showing that drawing and hit testing stay aligned and that dialogs and focus still work after changes.
 
-### KL-006 — Windows distribution
-
-Let players try the game without building it. Package the executable, UI, shaders and required licenses. Verify launch outside the build tree and document runtime and GPU requirements.
-
 ## P2
 
 ### KL-008 — Broader performance measurements
