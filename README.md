@@ -8,6 +8,10 @@ A playable Draw 1 solitaire game for Windows and a reference application for [Ku
 
 ## Play
 
+Look for the Windows x64 ZIP on [GitHub Releases](https://github.com/snkmcb/kumi-klondike/releases).
+
+With a Windows x64 ZIP, extract the entire archive and run `klondike.exe`. Keep the `ui` and `shaders` folders beside it. Use 64-bit Windows 10 or 11 with the x64 Microsoft Visual C++ v14 Redistributable and a graphics driver providing the Vulkan loader and Vulkan 1.1 or later. The GPU must support windowed presentation and an sRGB swapchain. Playing requires no Vulkan SDK. See [package instructions](docs/development.md#package-for-windows) to build the ZIP.
+
 Click the stock to draw one card. When the stock is empty, click it to turn the waste over. You can recycle the waste indefinitely.
 
 Drag a card or a face-up run, or click it and then click a destination. Gold marks the selection. Mint outlines show legal destinations.
@@ -52,7 +56,7 @@ ctest --test-dir build/win -C Release --output-on-failure
 .\build\win\Release\klondike.exe
 ```
 
-CMake fetches the [pinned Kumihimo revision](cmake/Kumihimo.cmake). Keep the build tree in place while playing. The executable loads its UI files and compiled shaders from there.
+CMake fetches the [pinned Kumihimo revision](cmake/Kumihimo.cmake) and stages runtime assets beside the executable.
 
 ## Project guide
 

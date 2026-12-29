@@ -1,4 +1,5 @@
 #include "ui/hud.hpp"
+#include "platform/assets.hpp"
 #include "ui/diagnostics.hpp"
 #include <cstdio>
 #include <filesystem>
@@ -9,7 +10,7 @@ using namespace kumihimo;
 namespace ui = kumihimo::authoring;
 
 static std::string readSource(std::string_view file) {
-    const auto path = std::filesystem::path(KLONDIKE_UI_DIR) / file;
+    const auto path = executableDirectory() / "ui" / file;
     std::ifstream source(path, std::ios::binary);
     if (!source) throw std::runtime_error("Cannot open " + path.string());
     return {std::istreambuf_iterator<char>(source), {}};

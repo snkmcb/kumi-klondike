@@ -1,12 +1,16 @@
 name: Windows application
 
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
 
 permissions:
   contents: read
 
 jobs:
   windows:
+    if: github.event_name == 'workflow_dispatch' || !github.event.deleted
     name: Application, rules and interaction (Windows, MSVC)
     runs-on: windows-2022
     steps:
@@ -36,3 +40,49 @@ jobs:
         run: cmake --build build --config Release --parallel
       - name: Test rules and interaction
         run: ctest --test-dir build -C Release --output-on-failure --no-tests=error
+      - name: Package Windows x64
+        run: cmake --build build --config Release --target package
+      - name: Check archive contents
+        shell: pwsh
+        run: |
+          $name = 'Kumi-Klondike-Windows-x64'
+          Expand-Archive -LiteralPath "build/$name.zip" -DestinationPath "$env:RUNNER_TEMP/unpacked"
+          $required = @(
+            'klondike.exe', 'LICENSE', 'THIRD_PARTY_NOTICES.md', 'licenses/Kumihimo.txt',
+            'ui/hud.kumihimo', 'ui/hud.style.kumihimo',
+            'shaders/felt.vertex.spv', 'shaders/felt.fragment.spv',
+            'shaders/primitive.vertex.spv', 'shaders/primitive.fragment.spv',
+            'shaders/primitive.image.spv', 'shaders/primitive.batch.spv'
+          )
+          foreach ($file in $required) {
+            $item = Get-Item -LiteralPath "$env:RUNNER_TEMP/unpacked/$name/$file" -ErrorAction Stop
+            if (!$item.Length) { throw "Empty package entry $file" }
+          }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-x64
+          path: build/Kumi-Klondike-Windows-x64.zip
+          if-no-files-found: error
+
+  release:
+    needs: windows
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: windows-x64
+      - name: Publish the tested ZIP
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          commit=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_REF" --jq .sha)
+          if [[ "$commit" != "$GITHUB_SHA" ]]; then
+            echo "Tag no longer points to the tested commit" >&2
+            exit 1
+          fi
+          asset="Kumi-Klondike-$GITHUB_REF_NAME-Windows-x64.zip"
+          mv Kumi-Klondike-Windows-x64.zip "$asset"
+          gh release create "$GITHUB_REF_NAME" "$asset" --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes

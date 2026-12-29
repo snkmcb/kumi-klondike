@@ -2,6 +2,12 @@
 
 Use the [upstream reporting workflow](../AGENTS.md#report-findings-to-kumihimo) for new findings. Keep the reproduction, workaround, report status and upstream link together.
 
+## Windows package relocation
+
+The original host embedded absolute build paths. Moving the executable could silently load the developer's HUD and shaders while the build tree existed. The Windows host now resolves both asset directories from the executable path. Kumihimo v0.12.0 accepts the same view sources and shader bytes without changes. This was a host packaging issue and needs no upstream report.
+
+The [Release ZIP check](development.md#package-for-windows) passed on an RTX A5000 with the pinned revision. The extraction path included spaces and Japanese characters. Each smoke run started from a separate empty working directory outside the build tree. Both pairs of captures matched byte for byte across renderers, with aligned HUD bars and a centered pause dialog. A clean PC without development tools and other GPU drivers remain unverified.
+
 ## Baseline
 
 The Windows build uses [Kumihimo v0.12.0](https://github.com/animu-sphere/kumihimo/tree/6f669b62075a5f1cedb7a8cf5e8092e2ec247846). The Win32 and Vulkan host in [main.cpp](../src/platform/windows/main.cpp) adapts the upstream Game UI window example under [Apache 2.0](../licenses/Kumihimo.txt). The build also includes the settings starter's Win32 glyph rasterizer. These example paths tie the host to a source checkout.

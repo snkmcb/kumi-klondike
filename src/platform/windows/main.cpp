@@ -2,6 +2,7 @@
 // (Apache-2.0). Modified for Klondike input, static sprite atlas, HUD, timing
 // and GPU capture.
 #include "presentation/table.hpp"
+#include "platform/assets.hpp"
 #include "screenshots.hpp"
 #include "benchmark.hpp"
 #include "presentation/card_atlas.hpp"
@@ -60,18 +61,18 @@ void vk(VkResult result, const char* operation) {
 }
 std::string read_bytes(const fs::path& path) {
     std::ifstream f(path, std::ios::binary);
-    require(bool(f), "Cannot read " + path.string());
+    if (!f) throw std::runtime_error("Cannot read " + path.filename().string());
     return {std::istreambuf_iterator<char>(f), {}};
 }
 std::vector<std::uint32_t> shader(const fs::path& path) {
     const auto bytes = read_bytes(path);
-    require(!bytes.empty() && bytes.size() % 4 == 0, "Malformed shader artifact " + path.string());
+    require(!bytes.empty() && bytes.size() % 4 == 0, "Malformed shader artifact " + path.filename().string());
     std::vector<std::uint32_t> words(bytes.size() / 4);
     std::memcpy(words.data(), bytes.data(), bytes.size());
     return words;
 }
 std::vector<std::uint32_t> primitive(const char* stage) {
-    return shader(fs::path(SHADER_DIR) / ("primitive." + std::string(stage) + ".spv"));
+    return shader(executableDirectory() / "shaders" / ("primitive." + std::string(stage) + ".spv"));
 }
 
 struct FeltPipeline {
@@ -89,7 +90,7 @@ struct FeltPipeline {
             VkDevice device;
             VkShaderModule handle = VK_NULL_HANDLE;
             Module(VkDevice device, const char* file) : device(device) {
-                const auto words = shader(fs::path(GAME_SHADER_DIR) / file);
+                const auto words = shader(executableDirectory() / "shaders" / file);
                 VkShaderModuleCreateInfo code{VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO};
                 code.codeSize = words.size() * sizeof(uint32_t);
                 code.pCode = words.data();
