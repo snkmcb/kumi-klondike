@@ -5,6 +5,8 @@ view Klondike {
     input mode: string
     input paused: bool
     input won: bool
+    input session: string
+    binding blue_felt: bool
     command game.new
     command game.undo
     command game.hint
@@ -50,7 +52,9 @@ view Klondike {
                 open: true
                 on close: game.pause
                 Text { text: stats }
+                Text { text: session }
                 Button { id: resume  label: "Resume"  on activate: game.pause }
+                Switch { id: felt  label: "Midnight blue felt"  on: bind(blue_felt) }
             }
         }
 
@@ -61,6 +65,7 @@ view Klondike {
                 open: true
                 on close: game.new
                 Text { text: stats }
+                Text { text: session }
                 Button { id: restart  label: "New Game"  on activate: game.new }
             }
         }

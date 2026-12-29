@@ -7,6 +7,8 @@ enum class Action { none, deal, undo, pause, hint };
 struct Hud {
     explicit Hud(kumihimo::Size viewport);
     void guidance(std::string message);
+    void sessionResult(int wins, int bestSeconds);
+    bool midnight() const { return blueFelt.read(); }
     void update(int score, int seconds, bool stopped, bool finished);
     bool dispatch(decltype(kumihimo::InputEvent::data) data,
                   kumihimo::CommandSource source = kumihimo::CommandSource::pointer);
@@ -21,6 +23,8 @@ private:
     kumihimo::Signal<std::string> mode = runtime.state("mode", std::string{"DRAW 1"});
     kumihimo::Signal<bool> paused = runtime.state("paused", false);
     kumihimo::Signal<bool> won = runtime.state("won", false);
+    kumihimo::Signal<bool> blueFelt = runtime.state("blue_felt", false);
+    kumihimo::Signal<std::string> session = runtime.state("session", std::string{"Session wins  0      Best  --:--"});
     Action pending = Action::none;
     long long events = 0;
 };

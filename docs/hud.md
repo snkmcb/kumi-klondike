@@ -12,6 +12,9 @@ The game and interaction test mount the same view. [Hud](../src/ui/hud.cpp) reso
 | `mode` | string | Draw mode or instructions for the current hint |
 | `paused` | bool | The table has suspended play |
 | `won` | bool | The foundations hold all 52 cards |
+| `session` | string | Wins and fastest winning time since launch |
+
+The pause dialog also uses a writable boolean binding, `blue_felt`. The switch updates it immediately. The board reads it when drawing the felt. The HUD survives new deals.
 
 ## Commands
 

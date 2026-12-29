@@ -36,6 +36,13 @@ void Hud::guidance(std::string message) {
     take(runtime.update([&](ui::Change& c) { c.set(mode, std::move(message)); }));
 }
 
+void Hud::sessionResult(int wins, int bestSeconds) {
+    char label[96];
+    std::snprintf(label, sizeof label, "Session wins  %d      Best  %02d:%02d", wins, bestSeconds / 60,
+                  bestSeconds % 60);
+    take(runtime.update([&](ui::Change& c) { c.set(session, std::string(label)); }));
+}
+
 void Hud::update(int score, int seconds, bool stopped, bool finished) {
     char label[96];
     std::snprintf(label, sizeof label, "Score  %d      Time  %02d:%02d", score, seconds / 60, seconds % 60);

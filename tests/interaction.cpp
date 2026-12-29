@@ -89,6 +89,11 @@ void navigationTest(bool controller) {
     require(t.focus == Pick{tableau, 1}, "Focus exposed queen");
     press(Key::escape);
     require(t.stopped && t.hud.runtime.focused() == "resume", "Resume did not take focus");
+    press(Key::down);
+    require(t.hud.runtime.focused() == "felt", "Cannot focus felt switch");
+    press(Key::enter);
+    require(t.stopped && t.hud.midnight(), "Cannot change felt while paused");
+    press(Key::up);
     press(Key::right);
     press(Key::enter);
     require(!t.stopped && t.focus == Pick{tableau, 1}, "Restore run focus");
@@ -127,7 +132,10 @@ void navigationTest(bool controller) {
         require(t.game.board().placed() == i + 1, "Navigation move failed at " + std::to_string(i));
     }
     require(t.game.board().won() && t.hud.runtime.focused() == "restart", "Victory focus");
+    t.sync();
+    require(t.wins == 1 && t.bestSeconds == int(t.elapsed), "Session result");
     press(Key::space);
+    require(t.wins == 1 && t.hud.midnight(), "Lost session state on restart");
     require(!t.started && t.game.board().count(stock) == 24 && t.focus.pile == stock, "Restart focus");
 }
 
@@ -145,6 +153,14 @@ void interactionTest() {
     auto click = [&](Point pos) {
         t.point(PointerDown{mouse, pos});
         t.point(PointerUp{mouse, pos});
+    };
+    auto control = [&](std::string id) {
+        for (auto& node : t.hud.runtime.inspection().elements) {
+            if (node.id != id || !node.geometry) continue;
+            auto [o, s] = node.geometry->border_box;
+            return Point{o.x + s.width / 2, o.y + s.height / 2};
+        }
+        throw std::runtime_error("Missing control " + id);
     };
     auto sprites = [&] {
         std::vector<DrawImage> images;
@@ -175,7 +191,13 @@ void interactionTest() {
     t.advance(3);
     require(t.game.board().count(stock) == 23 && t.elapsed == 2 && t.hud.runtime.time() == 5,
             "Modal routing or game clock failed");
-    click({480, 345});
+    auto felt = [&] { return std::get<DrawRect>(t.frame().commands.front()).color; };
+    auto green = felt();
+    click(control("felt"));
+    require(t.stopped && felt() != green && t.elapsed == 2, "Felt preview");
+    click(control("felt"));
+    require(felt() == green, "Restore green felt");
+    click(control("resume"));
     require(!t.stopped, "Resume failed");
     click({890, 604});
     require(t.game.board() == b, "Undo failed");
@@ -240,8 +262,25 @@ void interactionTest() {
         require(t.game.board().placed() == i + 1, "Move failed at " + std::to_string(i));
     }
     require(t.game.board().won() && t.game.board().score() == 625, "Victory failed");
-    click({400, 325});
+    click(control("restart"));
     require(!t.game.board().won() && !t.started, "New game failed");
+
+    Board last;
+    for (int id = 0; id < 51; ++id) last.piles[foundation + id / 13].push_back({id});
+    last.piles[waste].push_back({51});
+    auto finish = [&](int seconds) {
+        t.game = Game(last);
+        t.elapsed = seconds;
+        t.sync();
+        click(at(waste));
+        click(at(foundation + 3));
+        click(control("restart"));
+    };
+    int first = t.bestSeconds;
+    finish(first + 10);
+    require(t.wins == 2 && t.bestSeconds == first, "Slower win replaced best time");
+    finish(first - 1);
+    require(t.wins == 3 && t.bestSeconds == first - 1, "Faster win did not update best time");
 }
 
 void hintTest() {

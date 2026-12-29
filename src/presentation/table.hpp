@@ -11,6 +11,7 @@ struct Table {
     Hud hud{size};
     bool stopped = false, started = false;
     double elapsed = 0;
+    int wins = 0, bestSeconds = 0;
     Pick selected, held, focus;
     std::optional<klondike::Hint> hint;
     kumihimo::Point press{}, cursor{};
