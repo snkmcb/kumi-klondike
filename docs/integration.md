@@ -62,11 +62,23 @@ Players can undo a move while the cards travel or while the exposed card turns o
 
 Following the [Game UI example](https://github.com/animu-sphere/kumihimo/blob/92d21c03b1abe41dca1fae2703c65d1da068ffef/examples/game-ui/game/game.hpp), the host sets the preference with `Change::motion`. Windows supplies it through `SPI_GETCLIENTAREAANIMATION` at startup and on `WM_SETTINGCHANGE`. The table reads `Runtime::motion()` for its own sprites. Only full motion starts an animation. Switching to reduced motion also settles any active move. The existing API covers this use case.
 
+## Sustained replay
+
+One [long benchmark](development.md#replay-and-measure-a-frame) on an NVIDIA RTX A5000 with Kumihimo 92d21c03 measured 3,600 frames after 30 warm-up frames. The Windows Release build ran at 960 × 640 with seed 42.
+
+| Interval | Mean (ms) | p95 (ms) | Maximum (ms) |
+| --- | ---: | ---: | ---: |
+| CPU table | 0.088 | 0.544 | 1.032 |
+| CPU record and submit | 0.826 | 1.143 | 24.086 |
+| GPU | 1.062 | 2.434 | 10.706 |
+
+The CPU recording interval includes queue submission. Its peak exceeded 24 ms, but the aggregate measurements cannot isolate the cause. The GPU interval includes any wait for the swapchain image. Treat these values as a single observation. Repeat on the same system and trace individual frames before attributing spikes to the runtime.
+
 ## Evidence and limits
 
 - [Rules tests](../tests/rules.cpp) cover 100 seeded deals, card conservation, stock recycling, legal and illegal moves, automatic reveals, scoring and undo. The shuffle uses the standard library, so identical seeds across toolchains are not guaranteed.
 - [Interaction test](../tests/interaction.cpp) drives the real HUD runtime without a window. It covers transparent input, pause and resume, clock separation, undo, dragging over Pause, resize, all 52 foundation moves, a final score of 625 and a new game.
-- The Vulkan smoke test passed on an NVIDIA RTX A5000 with synchronization validation. The board and paused dialog were inspected at 960 by 640 and 1100 by 760. A simulated 1.25x scale change verified the logical width. Physical monitor transitions, other GPUs and sustained frame costs remain unverified.
+- The Vulkan smoke test passed on an NVIDIA RTX A5000 with synchronization validation. The board and paused dialog were inspected at 960 by 640 and 1100 by 760. A simulated 1.25x scale change verified the logical width. Physical monitor transitions and other GPUs remain unverified.
 - The interaction test compares card draw commands before a move and after Undo during travel and reveal. It also changes motion preferences during play. Live Windows settings changes remain unverified.
 - The interaction test also finishes a deal with keyboard input and simulated XInput samples. It checks held buttons on connection and refocus, stick drift and repeat. Physical controllers and live device switching remain unverified.
 - Testing HUD typography with a production text shaper remains open. The current HUD uses placeholder shaping with Windows glyphs.

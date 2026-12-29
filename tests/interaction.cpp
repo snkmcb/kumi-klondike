@@ -26,10 +26,17 @@ klondike::Board solvable() {
 
 void benchmarkTest() {
     namespace replay = app::benchmark;
+    for (auto count : {replay::frames - replay::cycle, replay::longFrames - replay::cycle}) {
+        std::vector<double> samples(count);
+        std::iota(samples.rbegin(), samples.rend(), 1.0);
+        const auto stats = replay::summarize(samples);
+        require(stats.mean == (count + 1) / 2.0 && stats.peak == count && stats.p95 == (count == 150 ? 143 : 3420),
+                "Benchmark timing distribution");
+    }
     app::Table t;
     replay::prepare(t);
     const auto initial = klondike::deal(replay::seed);
-    for (unsigned i = 0; i < replay::frames; ++i) {
+    for (unsigned i = 0; i < replay::longFrames; ++i) {
         replay::advance(t, i);
         const auto frame = i % replay::cycle;
         if (frame == 0) require(t.game.board().count(klondike::stock) == 23, "Replay draw");

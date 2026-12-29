@@ -55,7 +55,14 @@ Run `.\build\win\Release\klondike.exe --benchmark` from the repository root with
 
 The [input script](../src/platform/windows/benchmark.hpp) starts with seed 42. Each 30-frame cycle draws a card, requests a hint, pauses, resumes and undoes the draw. The interaction test runs the same sequence without a GPU and checks modal focus, command availability and board restoration. Use the same C++ standard library for comparisons because `std::shuffle` can produce different deals across implementations.
 
-The first cycle warms up the renderer. The report averages the next 150 frames.
+The first 30 frames warm up the renderer and are excluded from every measurement. Choose one run length per invocation.
+
+| Command | Measured cycles | Measured frames |
+| --- | ---: | ---: |
+| `.\build\win\Release\klondike.exe --benchmark` | 5 | 150 |
+| `.\build\win\Release\klondike.exe --benchmark-long` | 120 | 3,600 |
+
+The longer run covers 60 seconds of simulated input. Wall time depends on presentation and device speed. Each interval below has its own mean, 95th percentile and maximum in milliseconds. The p95 is the 143rd or 3,420th value in ascending order for the short or long run, respectively. The maxima can come from different frames.
 
 | Measurement | Included work |
 | --- | --- |
