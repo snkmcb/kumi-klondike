@@ -80,5 +80,12 @@ if(BUILD_TESTING)
     target_link_libraries(interaction_tests PRIVATE klondike_table)
     target_include_directories(interaction_tests PRIVATE "${kumihimo_SOURCE_DIR}/examples/vulkan-menu")
     add_test(NAME interaction COMMAND interaction_tests)
+
+    if(TARGET kumihimo::fonts)
+      add_executable(typography_tests tests/typography.cpp)
+      target_link_libraries(typography_tests PRIVATE klondike_table kumihimo::fonts)
+      add_test(NAME typography COMMAND typography_tests
+        "${kumihimo_SOURCE_DIR}/tests/fixtures/fonts")
+    endif()
   endif()
 endif()

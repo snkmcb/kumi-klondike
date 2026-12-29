@@ -5,7 +5,8 @@ namespace app {
 enum class Action { none, deal, undo, pause, hint };
 
 struct Hud {
-    explicit Hud(kumihimo::Size viewport);
+    // A supplied shaper must outlive the HUD.
+    explicit Hud(kumihimo::Size viewport, kumihimo::TextShaper* shaper = nullptr);
     void guidance(std::string message);
     void sessionResult(int wins, int bestSeconds);
     bool midnight() const { return blueFelt.read(); }
@@ -14,7 +15,7 @@ struct Hud {
                   kumihimo::CommandSource source = kumihimo::CommandSource::pointer);
     Action consume();
 
-    kumihimo::PlaceholderTextShaper text;
+    kumihimo::PlaceholderTextShaper placeholder;
     kumihimo::authoring::Runtime runtime;
 
 private:

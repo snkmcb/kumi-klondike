@@ -59,6 +59,20 @@ Pop-Location
 
 The smoke test needs a desktop session, Vulkan and the Khronos validation layer. It replaces `klondike-1.ppm` and `klondike-2.ppm` in the working directory. Inspect the first capture for legible card corners and aligned HUD bars. In the second, check the resized board behind the centered pause dialog. The script also checks a simulated scale change. It does not compare pixels against reference images.
 
+### Compare HUD text shaping
+
+Use a separate Windows build with HarfBuzz 10.2.0 and FreeType 2.13.3 installed for x64. The example uses an existing vcpkg installation. Adjust the toolchain path for your machine. The normal build skips these dependencies.
+
+```powershell
+cmake -S . -B build/fonts -A x64 -DKUMIHIMO_BUILD_FONTS=ON -DCMAKE_TOOLCHAIN_FILE=C:/dev/vcpkg/scripts/buildsystems/vcpkg.cmake
+cmake --build build/fonts --config Release
+ctest --test-dir build/fonts -C Release -V -R "^typography$"
+```
+
+The [typography test](../tests/typography.cpp) reads Noto Sans Regular and Noto Sans JP Regular from the pinned Kumihimo checkout's `tests/fixtures/fonts`. It requires no installed system fonts, window or GPU. It checks the missing glyph warning for `Aス` with only the Latin face selected, enables Japanese fallback, checks both face IDs and rasterizes both glyphs. It also compares the `fi` ligature and prints the score position and width in logical units for each shaper.
+
+The same HUD runs at 880 × 608, 960 × 640 and 1100 × 760. Inspect the [results](integration.md#hud-text-shaping) alongside the test output. The test checks text bounds, session record wrapping, guidance, pause and victory titles and dialog focus. It cannot detect clipping inside a widget or judge pixel legibility.
+
 ### Compare Vulkan renderers
 
 Run `cmake --build build/win --config Release --target compare-renderers` on the same desktop used for smoke testing. The target runs `--smoke` and `--smoke-independent` with synchronization validation. Both use seed 42, full motion and 100% initial scale. The second run draws the felt with the host's [Slang shader](../src/platform/windows/felt.slang). Normal play uses the shared renderer.

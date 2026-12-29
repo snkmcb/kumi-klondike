@@ -4,10 +4,6 @@ Move an entry to [current tasks](current.md) when work begins. Follow the [task 
 
 ## P1
 
-### KL-003 — Production text shaping
-
-Evaluate a production shaper against the placeholder. Document reproducible checks for font selection, shaping, missing glyphs and HUD layout.
-
 ### KL-004 — Physical input and display scaling
 
 Check OS and device behavior beyond simulated input. Record results for a physical XInput controller, disconnection and reconnection, focus loss and recovery, and moving between monitors with different DPI settings. Identify any untested cases.
@@ -40,7 +36,7 @@ Retain preferences and results between sessions. Verify restoration after restar
 
 ### KL-012 — Localization
 
-Use the results of KL-003 to evaluate Japanese and English UI text. Check fonts, changing string widths, wrapping, focus and hit regions in both languages.
+Use the [HUD text shaping results](integration.md#hud-text-shaping) to evaluate Japanese and English UI text. Check fonts, changing string widths, wrapping, focus and hit regions in both languages.
 
 ## P3
 
