@@ -1,0 +1,58 @@
+name: CI
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  rules:
+    name: Rules (Ubuntu, ${{ matrix.compiler }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        compiler: [g++, clang++]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Configure
+        run: >-
+          cmake -S . -B build -DKLONDIKE_APP=OFF
+          -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=${{ matrix.compiler }}
+      - name: Build rules
+        run: cmake --build build
+      - name: Test rules
+        run: ctest --test-dir build --output-on-failure --no-tests=error
+
+  windows:
+    name: Application, rules and interaction (Windows, MSVC)
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Install Vulkan SDK with Slang 2026.8
+        shell: pwsh
+        run: |
+          $version = '1.4.350.0'
+          $sdk = "C:\VulkanSDK\$version"
+          $installer = "$env:RUNNER_TEMP\vulkansdk.exe"
+          $url = "https://sdk.lunarg.com/sdk/download/$version/windows/vulkansdk-windows-X64-$version.exe"
+          Invoke-WebRequest -Uri $url -OutFile $installer
+          $expected = '855b27ba05d2d8119c5114c5d4ff870ca38f2c632b11e1bb9923b9b7e6ecfe7b'
+          if ((Get-FileHash $installer -Algorithm SHA256).Hash -ne $expected) {
+            throw 'Vulkan SDK checksum mismatch'
+          }
+          $argsList = '--root', $sdk, '--accept-licenses', '--default-answer', '--confirm-command', 'install'
+          $process = Start-Process -FilePath $installer -ArgumentList $argsList -Wait -PassThru -WindowStyle Hidden
+          if ($process.ExitCode -ne 0) { throw "SDK installer exited with $($process.ExitCode)" }
+          "VULKAN_SDK=$sdk" >> $env:GITHUB_ENV
+          "$sdk\Bin" >> $env:GITHUB_PATH
+      - name: Configure
+        run: cmake -S . -B build -A x64 -DKLONDIKE_APP=ON
+      - name: Build application and tests
+        run: cmake --build build --config Release --parallel
+      - name: Test rules and interaction
+        run: ctest --test-dir build -C Release --output-on-failure --no-tests=error
