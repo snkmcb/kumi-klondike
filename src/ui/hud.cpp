@@ -15,7 +15,7 @@ static std::string readSource(std::string_view file) {
     return {std::istreambuf_iterator<char>(source), {}};
 }
 
-Hud::Hud(Size viewport) : runtime({.viewport = viewport, .text = &text}) {
+Hud::Hud(Size viewport, TextShaper* shaper) : runtime({.viewport = viewport, .text = shaper ? shaper : &placeholder}) {
     bindAction("game.new", "New Game", Action::deal);
     bindAction("game.undo", "Undo", Action::undo);
     bindAction("game.hint", "Hint", Action::hint);
