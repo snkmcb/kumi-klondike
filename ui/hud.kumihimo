@@ -2,10 +2,12 @@ import "hud.style.kumihimo"
 
 view Klondike {
     input stats: string
+    input mode: string
     input paused: bool
     input won: bool
     command game.new
     command game.undo
+    command game.hint
     command game.pause
 
     Stack {
@@ -32,8 +34,12 @@ view Klondike {
                 style: Bar
                 height: 68
                 Button { id: deal  label: "New Game"  style: Control  on activate: game.new }
-                Text { text: "DRAW 1"  style: Mode }
-                Button { id: undo  label: "Undo"  style: Control  on activate: game.undo }
+                Text { text: mode  style: Mode }
+                Row {
+                    gap: 16
+                    Button { id: hint  label: "Hint"  style: Control  on activate: game.hint }
+                    Button { id: undo  label: "Undo"  style: Control  on activate: game.undo }
+                }
             }
         }
 

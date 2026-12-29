@@ -17,6 +17,10 @@ struct Pick {
     int pile = -1, index = -1;
     bool operator==(const Pick&) const = default;
 };
+struct Hint {
+    Pick from;
+    int to = -1; // Stock means draw or recycle.
+};
 struct Board {
     std::array<std::vector<Card>, end> piles;
     std::array<int, end> hidden{};
@@ -49,6 +53,35 @@ struct Board {
         return dst.empty() ? c.rank() == 13 : dst.back().red() != c.red() && dst.back().rank() == c.rank() + 1;
     }
 };
+inline Hint suggest(const Board& b) {
+    // Prefer revealing a card, then building foundations, playing waste or freeing a column.
+    Hint best;
+    int priority = 0;
+    for (int p = waste; p < end; ++p) {
+        if (!b.count(p) || (p >= foundation && p < tableau)) continue;
+        for (int i = p == waste ? b.count(p) - 1 : b.hidden[p]; i < b.count(p); ++i) {
+            Pick from{p, i};
+            for (int to = foundation; to < end; ++to) {
+                if (!b.legal(from, to)) continue;
+                int rank = 0;
+                if (p >= tableau && i > 0 && i == b.hidden[p])
+                    rank = 4;
+                else if (to < tableau)
+                    rank = 3;
+                else if (p == waste)
+                    rank = 2;
+                else if (i == 0 && b.count(to))
+                    rank = 1;
+                if (rank > priority) {
+                    priority = rank;
+                    best = {from, to};
+                }
+            }
+        }
+    }
+    if (!priority && (b.count(stock) || b.count(waste))) return {{}, stock};
+    return best;
+}
 inline Board deal(unsigned seed) {
     Board b;
     auto& deck = b.piles[stock];

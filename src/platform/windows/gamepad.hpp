@@ -59,6 +59,7 @@ struct Gamepad {
         if (!table.stopped && !table.game.board().won()) {
             if (pressed & XINPUT_GAMEPAD_X) return table.act(Action::undo);
             if (pressed & XINPUT_GAMEPAD_Y) return table.act(Action::deal);
+            if (pressed & XINPUT_GAMEPAD_RIGHT_SHOULDER) return table.act(Action::hint);
         }
         for (const auto& event : events) {
             auto send = [&](Key key) { table.key(key, CommandSource::gamepad); };

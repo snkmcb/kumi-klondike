@@ -12,6 +12,8 @@ Click the stock to draw one card. When the stock is empty, click it to turn the 
 
 Drag a card or a face-up run, or click it and then click a destination. Gold marks the selection. Mint outlines show legal destinations.
 
+Click **Hint**, press **H** or tap **RB** on an XInput controller to preview a move. This clears your selection. Select the gold card or run and play it on the mint destination. A mint outline around the stock means draw or recycle. Repeat the shortcut to dismiss the preview. Hints favor uncovering cards and do not guarantee a win.
+
 You can undo or start another move while cards are moving or turning over. Turn off animation effects in Windows to place cards instantly.
 
 - Build tableau columns downward in alternating colors. Only kings or runs beginning with a king can fill an empty column. Exposed cards turn over automatically.
