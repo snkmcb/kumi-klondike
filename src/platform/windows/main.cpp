@@ -685,6 +685,11 @@ struct App {
     }
 
     // ---- Input
+    void updateMotion() {
+        BOOL enabled = TRUE;
+        if (SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &enabled, 0))
+            game.setMotion(enabled ? Motion::full : Motion::reduced);
+    }
     // -----------------------------------------------------------------------------
     Point point(int x, int y) const { return {(x + .5f) / scale, (y + .5f) / scale}; }
     Point point(LPARAM at) const { return point(GET_X_LPARAM(at), GET_Y_LPARAM(at)); }
@@ -696,6 +701,9 @@ struct App {
         const bool input = (msg >= WM_MOUSEFIRST && msg <= WM_MOUSELAST) || (msg >= WM_KEYFIRST && msg <= WM_KEYLAST);
         if (smoke && (input || msg == WM_MOUSELEAVE || msg == WM_CAPTURECHANGED)) return 0;
         switch (msg) {
+            case WM_SETTINGCHANGE:
+                updateMotion();
+                break;
             case WM_MOUSEMOVE:
                 if (!tracking_leave) {
                     TRACKMOUSEEVENT track{sizeof(track), TME_LEAVE, window, 0};
@@ -783,6 +791,7 @@ struct App {
                      SWP_NOMOVE | SWP_NOACTIVATE | SWP_NOZORDER);
     }
     void open_window() {
+        updateMotion();
         SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
         WNDCLASSEXW type{sizeof(type)};
         type.lpfnWndProc = procedure;

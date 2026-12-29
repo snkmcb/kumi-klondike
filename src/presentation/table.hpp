@@ -17,6 +17,7 @@ struct Table {
     Table();
     void sync();
     void advance(double delta);
+    void setMotion(kumihimo::Motion motion);
     void cancel();
     void screen(kumihimo::Size size);
     void act(Action action);
@@ -25,6 +26,13 @@ struct Table {
     kumihimo::UiDrawList frame() const;
 
 private:
+    struct Animation {
+        static constexpr double travel = .18, reveal = .16;
+        double age = 0;
+        Pick destination, flip;
+        std::vector<kumihimo::Rect> origins;
+    } animation;
+    bool move(Pick from, int to, kumihimo::Point release);
     float width() const;
     Pick hit(kumihimo::Point at) const;
 };

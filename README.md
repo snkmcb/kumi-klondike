@@ -12,6 +12,8 @@ Click the stock to draw one card. When the stock is empty, click it to turn the 
 
 Drag a card or a face-up run, or click it and then click a destination. Gold marks the selection. Mint outlines show legal destinations.
 
+You can undo or start another move while cards are moving or turning over. Turn off animation effects in Windows to place cards instantly.
+
 - Build tableau columns downward in alternating colors. Only kings or runs beginning with a king can fill an empty column. Exposed cards turn over automatically.
 - Build each foundation upward by suit from ace through king. You can move the top card back to the tableau. Place all 52 cards on the foundations to win. Random deals can be unwinnable.
 - Each card on a foundation is worth 10 points. Each revealed tableau card earns 5 points. Moving a card off a foundation removes its 10 points.

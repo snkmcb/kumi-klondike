@@ -8,7 +8,7 @@ The project uses a playable game to evaluate Kumihimo as a game UI runtime. Each
 | 1. Rules | Implemented | Seeded deals, legal and rejected moves, card conservation, score and undo |
 | 2. Board | Implemented | Click and drag interactions, shared geometry and highlighted destinations |
 | 3. HUD | Implemented | External views, two clocks, pause, victory and restart through the interaction test |
-| 4. Animation | Planned | Interrupt a move or flip with Undo and verify the final frame matches the board. Respect reduced motion. |
+| 4. Animation | Implemented | The interaction test checks stock draws, Undo during travel and reveal, and immediate placement under reduced motion. |
 | 5. Navigation | Planned | Complete a deal using only a keyboard or gamepad. Restore focus after dialogs close. |
 | 6. Guidance | Planned | Keep hints aligned with cards across resize and scale changes. |
 | 7. Customization | Planned | Exercise reusable controls with themes, settings and statistics. |

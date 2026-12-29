@@ -1,5 +1,6 @@
 #include "presentation/table.hpp"
 #include "presentation/card_atlas.hpp"
+#include <cmath>
 
 namespace app {
 using namespace kumihimo;
@@ -55,8 +56,28 @@ UiDrawList Table::frame() const {
     };
     auto& b = game.board();
     Pick active = dragging ? held : selected;
+    const Pick moving = animation.age < Animation::travel ? animation.destination : Pick{};
     auto card = [&](int p, int i, bool floating) {
         Rect r = area(p, i);
+        int image = p == stock || i < b.hidden[p] ? back : b.piles[p][i].id;
+        auto flip = [&](float progress) {
+            if (progress < .5f) image = back;
+            float width = r.size.width * std::max(.02f, std::abs(1 - 2 * progress));
+            r.origin.x += (r.size.width - width) / 2;
+            r.size.width = width;
+        };
+        if (p == moving.pile && i >= moving.index) {
+            auto start = animation.origins[i - moving.index];
+            float t = float(animation.age / Animation::travel);
+            float ease = t * (2 - t);
+            r.origin.x = std::lerp(start.origin.x, r.origin.x, ease);
+            r.origin.y = std::lerp(start.origin.y, r.origin.y, ease);
+            r.size.width = std::lerp(start.size.width, r.size.width, ease);
+            r.size.height = std::lerp(start.size.height, r.size.height, ease);
+            if (p == waste) flip(t);
+        } else if (animation.flip == Pick{p, i}) {
+            flip(float(std::max(0., animation.age - Animation::travel) / Animation::reveal));
+        }
         if (floating) {
             r.origin.x += cursor.x - press.x;
             r.origin.y += cursor.y - press.y;
@@ -64,7 +85,7 @@ UiDrawList Table::frame() const {
         Rect shadow = r;
         shadow.origin.y += 3;
         out.emplace_back(DrawRect{shadow, {0, .05f, .07f, .29f}, width() * .075f});
-        sprite(r, p == stock || i < b.hidden[p] ? back : b.piles[p][i].id);
+        sprite(r, image);
         if (active.pile == p && i >= active.index) border(r, 3, {1, .72f, .21f, 1});
     };
     for (int p = 0; p < end; ++p) {
@@ -73,11 +94,14 @@ UiDrawList Table::frame() const {
         border(r, 1, {.73f, .9f, .78f, .29f});
         if (p == stock || (p >= foundation && p < tableau)) sprite(r, p == stock ? recycle : ace);
         int n = dragging && held.pile == p ? held.index : b.count(p);
+        if (moving.pile == p) n = moving.index;
         for (int i = p < tableau ? std::max(0, n - 1) : 0; i < n; ++i) card(p, i, false);
         if (b.legal(active, p)) border(area(p, std::max(0, n - 1)), 3, {.52f, 1, .74f, 1});
     }
     if (dragging)
         for (int i = held.index; i < b.count(held.pile); ++i) card(held.pile, i, true);
+    if (moving.pile >= 0)
+        for (int i = moving.index; i < b.count(moving.pile); ++i) card(moving.pile, i, false);
     auto& uiCommands = hud.runtime.frame().commands;
     out.insert(out.end(), uiCommands.begin(), uiCommands.end());
     return list;
