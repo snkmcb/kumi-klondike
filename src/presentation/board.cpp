@@ -102,6 +102,16 @@ UiDrawList Table::frame() const {
         for (int i = held.index; i < b.count(held.pile); ++i) card(held.pile, i, true);
     if (moving.pile >= 0)
         for (int i = moving.index; i < b.count(moving.pile); ++i) card(moving.pile, i, false);
+    if (focus.pile >= 0 && !stopped && !b.won()) {
+        auto r = area(focus.pile, focus.index);
+        if (focus.pile >= tableau && focus.index + 1 < b.count(focus.pile))
+            r.size.height = area(focus.pile, focus.index + 1).origin.y - r.origin.y;
+        r.origin.x -= 4;
+        r.origin.y -= 4;
+        r.size.width += 8;
+        r.size.height += 8;
+        border(r, 3, {.42f, .82f, 1, 1});
+    }
     auto& uiCommands = hud.runtime.frame().commands;
     out.insert(out.end(), uiCommands.begin(), uiCommands.end());
     return list;

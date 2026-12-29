@@ -10,7 +10,7 @@ struct Table {
     Hud hud{size};
     bool stopped = false, started = false;
     double elapsed = 0;
-    Pick selected, held;
+    Pick selected, held, focus;
     kumihimo::Point press{}, cursor{};
     bool dragging = false, boardPress = false;
 
@@ -21,6 +21,7 @@ struct Table {
     void cancel();
     void screen(kumihimo::Size size);
     void act(Action action);
+    void key(kumihimo::Key key);
     void point(decltype(kumihimo::InputEvent::data) data);
     kumihimo::Rect area(int pile, int index = 0) const;
     kumihimo::UiDrawList frame() const;
@@ -33,6 +34,8 @@ private:
         std::vector<kumihimo::Rect> origins;
     } animation;
     bool move(Pick from, int to, kumihimo::Point release);
+    bool activate(Pick target);
+    Pick top(int pile) const;
     float width() const;
     Pick hit(kumihimo::Point at) const;
 };

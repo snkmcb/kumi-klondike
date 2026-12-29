@@ -19,7 +19,15 @@ You can undo or start another move while cards are moving or turning over. Turn 
 - Each card on a foundation is worth 10 points. Each revealed tableau card earns 5 points. Moving a card off a foundation removes its 10 points.
 - **Undo** or **Ctrl+Z** restores the previous board and score, including any automatic flip. Draws and recycling each count as one action.
 - **Pause** or **Esc** pauses play. Click **Resume** or press **Esc** to continue. Time runs from the first successful action to victory, excluding pauses and time minimized. Undo leaves the clock running.
-- **New Game** immediately replaces the current deal and clears undo history.
+- **New Game** or **Ctrl+N** immediately replaces the current deal and clears undo history during play.
+
+### Keyboard play
+
+Focus starts on the stock. Press **Enter** or **Space** to draw, select a card or play the selection at the focused pile. A blue outline marks focus. Select the same card again to clear the selection.
+
+Use **Left** and **Right** to cycle through piles in the current row. **Down** from the top row jumps to the corresponding tableau column. Use **Up** and **Down** to choose the first card of a run. **Up** above the first face-up card returns to the top row.
+
+Press **Esc** to pause. **Enter**, **Space** or **Esc** resumes at the same card. On the victory screen these keys start a new deal.
 
 ## Build on Windows
 

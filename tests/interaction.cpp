@@ -9,10 +9,8 @@ void require(bool ok, std::string message) {
     if (!ok) throw std::runtime_error(message);
 }
 
-// Play a known solvable deal through the same pointer path as the window.
-void interactionTest() {
+klondike::Board solvable() {
     using namespace klondike;
-    app::Table t;
     Board b;
     int id = 0;
     for (int p = tableau; p < end; ++p) {
@@ -20,6 +18,64 @@ void interactionTest() {
         for (int i = 0; i <= b.hidden[p]; ++i) b.piles[p].insert(b.piles[p].begin(), Card{id++});
     }
     while (id < 52) b.piles[stock].insert(b.piles[stock].begin(), Card{id++});
+    return b;
+}
+
+void keyboardTest() {
+    using namespace klondike;
+    app::Table t;
+    Board run;
+    run.piles[tableau] = {{12}, {24}, {10}};
+    t.game = Game(run);
+    t.key(Key::down);
+    t.key(Key::up);
+    require(t.focus == Pick{tableau, 1}, "Focus exposed queen");
+    t.key(Key::escape);
+    require(t.stopped && t.hud.runtime.focused() == "resume", "Resume did not take focus");
+    t.key(Key::right);
+    t.key(Key::enter);
+    require(!t.stopped && t.focus == Pick{tableau, 1}, "Restore run focus");
+    t.key(Key::up);
+    t.key(Key::space);
+    t.key(Key::left);
+    t.key(Key::enter);
+    require(t.game.board().piles[end - 1] == run.piles[tableau], "Move king run to empty column");
+    t.act(app::Action::undo);
+    require(t.game.board() == run && t.focus == Pick{end - 1, 0}, "Undo to empty column");
+    t.key(Key::escape);
+    t.key(Key::escape);
+    require(!t.stopped, "Cancel pause");
+
+    t.game = Game(solvable());
+    t.sync();
+    auto play = [&](int pile) {
+        if (pile >= tableau && t.focus.pile < tableau) t.key(Key::down);
+        if (pile < tableau && t.focus.pile >= tableau) t.key(Key::up);
+        for (int n = 0; n < 7 && t.focus.pile != pile; ++n) t.key(Key::right);
+        require(t.focus.pile == pile, "Unreachable pile");
+        t.key(Key::enter);
+    };
+    for (int i = 0; i < 52; ++i) {
+        int from = tableau;
+        while (from < end && !t.game.board().count(from)) ++from;
+        if (from == end) {
+            play(stock);
+            from = waste;
+        }
+        play(from);
+        play(foundation + i / 13);
+        require(t.game.board().placed() == i + 1, "Keyboard move failed at " + std::to_string(i));
+    }
+    require(t.game.board().won() && t.hud.runtime.focused() == "restart", "Victory focus");
+    t.key(Key::space);
+    require(!t.started && t.game.board().count(stock) == 24 && t.focus.pile == stock, "Restart focus");
+}
+
+// Play a known solvable deal through the same pointer path as the window.
+void interactionTest() {
+    using namespace klondike;
+    app::Table t;
+    auto b = solvable();
     t.game = Game(b);
     t.sync();
     auto at = [&](int p) {
@@ -131,6 +187,7 @@ void interactionTest() {
 int main() {
     try {
         interactionTest();
+        keyboardTest();
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';
         return 1;
