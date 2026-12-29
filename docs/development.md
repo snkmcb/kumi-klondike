@@ -59,6 +59,12 @@ Pop-Location
 
 The smoke test needs a desktop session, Vulkan and the Khronos validation layer. It replaces `klondike-1.ppm` and `klondike-2.ppm` in the working directory. Inspect the first capture for legible card corners and aligned HUD bars. In the second, check the resized board behind the centered pause dialog. The script also checks a simulated scale change. It does not compare pixels against reference images.
 
+### Compare Vulkan renderers
+
+Run `cmake --build build/win --config Release --target compare-renderers` on the same desktop used for smoke testing. The target runs `--smoke` and `--smoke-independent` with synchronization validation. Both use seed 42, full motion and 100% initial scale. The second run draws the felt with the host's [Slang shader](../src/platform/windows/felt.slang). Normal play uses the shared renderer.
+
+The target compares both PPM pairs byte for byte under `build/win/composition/{shared,independent}/`. Inspect the focused first column at 960 × 640 and the paused board at 1100 × 760. Both runs also check hint and focus retention at simulated 125% scale without capturing that frame. See the [composition results](integration.md#independent-felt-pipeline) for device coverage.
+
 ## Replay and measure a frame
 
 Run `.\build\win\Release\klondike.exe --benchmark` from the repository root with a desktop session and a graphics queue that supports Vulkan timestamps. Leave the window at 960 × 640. The host uses 100% scale, full motion and a fixed 1/60 second step. It skips validation and forces a submission even when the picture stays the same.

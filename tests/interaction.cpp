@@ -227,7 +227,14 @@ void interactionTest() {
     t.advance(3);
     require(t.game.board().count(stock) == 23 && t.elapsed == 2 && t.hud.runtime.time() == 5,
             "Modal routing or game clock failed");
-    auto felt = [&] { return std::get<DrawRect>(t.frame().commands.front()).color; };
+    auto felt = [&] {
+        auto shared = t.frame();
+        const auto color = std::get<DrawRect>(shared.commands.front()).color;
+        shared.commands.erase(shared.commands.begin());
+        require(color == t.feltColor() && shared == t.frame(app::Table::Felt::external),
+                "Independent felt changed the board or HUD");
+        return color;
+    };
     auto green = felt();
     click(control("felt"));
     require(t.stopped && felt() != green && t.elapsed == 2, "Felt preview");

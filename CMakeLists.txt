@@ -33,6 +33,30 @@ if(KLONDIKE_APP)
   target_include_directories(klondike PRIVATE "${kumihimo_SOURCE_DIR}/examples/settings-starter")
   target_compile_definitions(klondike PRIVATE SHADER_DIR="${kumihimo_BINARY_DIR}/backends/vulkan/shaders")
 
+  set(game_shaders "${CMAKE_CURRENT_BINARY_DIR}/shaders")
+  target_compile_definitions(klondike PRIVATE GAME_SHADER_DIR="${game_shaders}")
+  foreach(stage IN ITEMS vertex fragment)
+    set(output "${game_shaders}/felt.${stage}.spv")
+    add_custom_command(OUTPUT "${output}"
+      COMMAND "${CMAKE_COMMAND}" -E make_directory "${game_shaders}"
+      COMMAND "${KUMIHIMO_SLANGC}" "${CMAKE_CURRENT_SOURCE_DIR}/src/platform/windows/felt.slang"
+        -target spirv -profile spirv_1_3 -entry ${stage}Main -stage ${stage}
+        -fvk-use-entrypoint-name -o "${output}"
+      DEPENDS src/platform/windows/felt.slang VERBATIM)
+    target_sources(klondike PRIVATE "${output}")
+  endforeach()
+
+  set(comparison "${CMAKE_CURRENT_BINARY_DIR}/composition")
+  add_custom_target(compare-renderers
+    COMMAND "${CMAKE_COMMAND}" -E make_directory "${comparison}/shared" "${comparison}/independent"
+    COMMAND "${CMAKE_COMMAND}" -E chdir "${comparison}/shared" "$<TARGET_FILE:klondike>" --smoke
+    COMMAND "${CMAKE_COMMAND}" -E chdir "${comparison}/independent" "$<TARGET_FILE:klondike>" --smoke-independent
+    COMMAND "${CMAKE_COMMAND}" -E compare_files
+      "${comparison}/shared/klondike-1.ppm" "${comparison}/independent/klondike-1.ppm"
+    COMMAND "${CMAKE_COMMAND}" -E compare_files
+      "${comparison}/shared/klondike-2.ppm" "${comparison}/independent/klondike-2.ppm"
+    DEPENDS klondike VERBATIM)
+
   # Publish only after both captures and Vulkan validation succeed.
   set(capture_dir "${CMAKE_CURRENT_BINARY_DIR}/screenshots")
   set(docs_dir "${CMAKE_CURRENT_SOURCE_DIR}/docs/screenshots")

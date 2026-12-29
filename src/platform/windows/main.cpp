@@ -63,13 +63,93 @@ std::string read_bytes(const fs::path& path) {
     require(bool(f), "Cannot read " + path.string());
     return {std::istreambuf_iterator<char>(f), {}};
 }
-std::vector<std::uint32_t> primitive(const char* stage) {
-    const auto bytes = read_bytes(fs::path(SHADER_DIR) / ("primitive." + std::string(stage) + ".spv"));
-    require(!bytes.empty() && bytes.size() % 4 == 0, std::string("Malformed shader artifact ") + stage);
+std::vector<std::uint32_t> shader(const fs::path& path) {
+    const auto bytes = read_bytes(path);
+    require(!bytes.empty() && bytes.size() % 4 == 0, "Malformed shader artifact " + path.string());
     std::vector<std::uint32_t> words(bytes.size() / 4);
     std::memcpy(words.data(), bytes.data(), bytes.size());
     return words;
 }
+std::vector<std::uint32_t> primitive(const char* stage) {
+    return shader(fs::path(SHADER_DIR) / ("primitive." + std::string(stage) + ".spv"));
+}
+
+struct FeltPipeline {
+    VkPipelineLayout layout = VK_NULL_HANDLE;
+    VkPipeline pipeline = VK_NULL_HANDLE;
+
+    void create(VkDevice device, VkRenderPass pass) {
+        const VkPushConstantRange range{VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(Color)};
+        VkPipelineLayoutCreateInfo info{VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO};
+        info.pushConstantRangeCount = 1;
+        info.pPushConstantRanges = &range;
+        vk(vkCreatePipelineLayout(device, &info, nullptr, &layout), "create felt layout");
+
+        struct Module {
+            VkDevice device;
+            VkShaderModule handle = VK_NULL_HANDLE;
+            Module(VkDevice device, const char* file) : device(device) {
+                const auto words = shader(fs::path(GAME_SHADER_DIR) / file);
+                VkShaderModuleCreateInfo code{VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO};
+                code.codeSize = words.size() * sizeof(uint32_t);
+                code.pCode = words.data();
+                vk(vkCreateShaderModule(device, &code, nullptr, &handle), "create felt shader");
+            }
+            ~Module() { vkDestroyShaderModule(device, handle, nullptr); }
+        };
+        const Module vertex(device, "felt.vertex.spv"), fragment(device, "felt.fragment.spv");
+        const VkPipelineShaderStageCreateInfo stages[]{{VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO, nullptr, 0,
+                                                        VK_SHADER_STAGE_VERTEX_BIT, vertex.handle, "vertexMain"},
+                                                       {VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO, nullptr, 0,
+                                                        VK_SHADER_STAGE_FRAGMENT_BIT, fragment.handle, "fragmentMain"}};
+        VkPipelineVertexInputStateCreateInfo input{VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO};
+        VkPipelineInputAssemblyStateCreateInfo assembly{VK_STRUCTURE_TYPE_PIPELINE_INPUT_ASSEMBLY_STATE_CREATE_INFO};
+        assembly.topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
+        VkPipelineViewportStateCreateInfo viewport{VK_STRUCTURE_TYPE_PIPELINE_VIEWPORT_STATE_CREATE_INFO};
+        viewport.viewportCount = viewport.scissorCount = 1;
+        VkPipelineRasterizationStateCreateInfo raster{VK_STRUCTURE_TYPE_PIPELINE_RASTERIZATION_STATE_CREATE_INFO};
+        raster.lineWidth = 1;
+        VkPipelineMultisampleStateCreateInfo samples{VK_STRUCTURE_TYPE_PIPELINE_MULTISAMPLE_STATE_CREATE_INFO};
+        samples.rasterizationSamples = VK_SAMPLE_COUNT_1_BIT;
+        VkPipelineColorBlendAttachmentState color{};
+        color.colorWriteMask = 0xf;
+        VkPipelineColorBlendStateCreateInfo blend{VK_STRUCTURE_TYPE_PIPELINE_COLOR_BLEND_STATE_CREATE_INFO};
+        blend.attachmentCount = 1;
+        blend.pAttachments = &color;
+        const VkDynamicState states[]{VK_DYNAMIC_STATE_VIEWPORT, VK_DYNAMIC_STATE_SCISSOR};
+        VkPipelineDynamicStateCreateInfo dynamic{VK_STRUCTURE_TYPE_PIPELINE_DYNAMIC_STATE_CREATE_INFO};
+        dynamic.dynamicStateCount = 2;
+        dynamic.pDynamicStates = states;
+        VkGraphicsPipelineCreateInfo draw{VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO};
+        draw.stageCount = 2;
+        draw.pStages = stages;
+        draw.pVertexInputState = &input;
+        draw.pInputAssemblyState = &assembly;
+        draw.pViewportState = &viewport;
+        draw.pRasterizationState = &raster;
+        draw.pMultisampleState = &samples;
+        draw.pColorBlendState = &blend;
+        draw.pDynamicState = &dynamic;
+        draw.layout = layout;
+        draw.renderPass = pass;
+        vk(vkCreateGraphicsPipelines(device, VK_NULL_HANDLE, 1, &draw, nullptr, &pipeline), "create felt pipeline");
+    }
+
+    void record(VkCommandBuffer commands, VkExtent2D extent, Color color) const {
+        const VkViewport viewport{0, 0, float(extent.width), float(extent.height), 0, 1};
+        const VkRect2D scissor{{0, 0}, extent};
+        vkCmdBindPipeline(commands, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline);
+        vkCmdSetViewport(commands, 0, 1, &viewport);
+        vkCmdSetScissor(commands, 0, 1, &scissor);
+        vkCmdPushConstants(commands, layout, VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(color), &color);
+        vkCmdDraw(commands, 3, 1, 0, 0);
+    }
+
+    void destroy(VkDevice device) {
+        vkDestroyPipeline(device, pipeline, nullptr);
+        vkDestroyPipelineLayout(device, layout, nullptr);
+    }
+};
 std::atomic<unsigned> validation_errors = 0;
 VKAPI_ATTR VkBool32 VKAPI_CALL validation_message(VkDebugUtilsMessageSeverityFlagBitsEXT severity,
                                                   VkDebugUtilsMessageTypeFlagsEXT,
@@ -123,6 +203,8 @@ struct App {
     ~App() { shutdown(); }
 
     bool smoke = false;
+    bool independent = false;
+    FeltPipeline felt;
     bool screenshots = false;
     bool profiling = false;
     bool scripted() const { return smoke || profiling; }
@@ -318,6 +400,7 @@ struct App {
         smooth.addressModeU = smooth.addressModeV = smooth.addressModeW = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
         vk(vkCreateSampler(device, &smooth, nullptr, &sampler), "create glyph sampler");
 
+        if (independent) felt.create(device, pass);
         const auto vertex = primitive("vertex"), fragment = primitive("fragment"), image = primitive("image"),
                    batch = primitive("batch");
         renderer =
@@ -404,6 +487,7 @@ struct App {
             if (timestamps) vkDestroyQueryPool(device, timestamps, nullptr);
             if (renderer) renderer->retire(submitted);
             renderer.reset();
+            felt.destroy(device);
             clear_pages(cards);
             for (auto& slot : slots) {
                 clear_pages(slot);
@@ -645,7 +729,7 @@ struct App {
             start = Clock::now();
             benchmark::advance(game, step);
         }
-        auto frame = game.frame();
+        auto frame = game.frame(independent ? Table::Felt::external : Table::Felt::included);
         const bool measure = profiling && step >= benchmark::cycle;
         if (measure) tableMs.push_back(std::chrono::duration<double, std::milli>(Clock::now() - start).count());
         if (!scripted() && presented == frame) return false;
@@ -696,6 +780,7 @@ struct App {
         area.clearValueCount = 1;
         area.pClearValues = &black;
         vkCmdBeginRenderPass(slot.commands, &area, VK_SUBPASS_CONTENTS_INLINE);
+        if (independent) felt.record(slot.commands, extent, game.feltColor());
         renderer->set_target({.commands = slot.commands, .extent = extent, .layers = slot.layers});
         if (const auto errors = renderer->submit({submitted + 1, logical_size(), scale}, atlas.draw_list);
             !errors.empty()) {
@@ -894,13 +979,14 @@ struct App {
                              CW_USEDEFAULT, CW_USEDEFAULT, nullptr, nullptr, type.hInstance, this))
             throw std::runtime_error("Cannot create the window");
         scale = GetDpiForWindow(window) / 96.f;
-        if (screenshots || profiling) scale = 1;
+        if (scripted()) scale = 1;
         resize(screenshots ? screenshotSize : scripted() ? Size{960, 640} : Size{1180, 800});
         open_device();
         ShowWindow(window, scripted() ? SW_SHOWNOACTIVATE : SW_SHOWNORMAL);
     }
     void run() {
         open_window();
+        if (smoke && !screenshots) benchmark::prepare(game);
         if (profiling) startBenchmark();
         last_frame_at = Clock::now();
         while (!quit) {
@@ -1027,7 +1113,8 @@ int main(int argc, char** argv) {
             app.profiling = mode == "--benchmark" || mode == "--benchmark-long";
             if (mode == "--benchmark-long") app.benchmarkFrames = benchmark::longFrames;
             app.screenshots = mode == "--screenshots";
-            app.smoke = app.screenshots || mode == "--smoke";
+            app.independent = mode == "--smoke-independent";
+            app.smoke = app.screenshots || app.independent || mode == "--smoke";
             app.run();
             require(app.failure.empty(), app.failure);
         }
