@@ -1,6 +1,8 @@
 #include "presentation/table.hpp"
 #include "presentation/card_atlas.hpp"
 #include "platform/windows/gamepad.hpp"
+#include "platform/windows/benchmark.hpp"
+#include "ui/diagnostics.hpp"
 #include <iostream>
 #include <stdexcept>
 
@@ -20,6 +22,29 @@ klondike::Board solvable() {
     }
     while (id < 52) b.piles[stock].insert(b.piles[stock].begin(), Card{id++});
     return b;
+}
+
+void benchmarkTest() {
+    namespace replay = app::benchmark;
+    app::Table t;
+    replay::prepare(t);
+    const auto initial = klondike::deal(replay::seed);
+    for (unsigned i = 0; i < replay::frames; ++i) {
+        replay::advance(t, i);
+        const auto frame = i % replay::cycle;
+        if (frame == 0) require(t.game.board().count(klondike::stock) == 23, "Replay draw");
+        if (frame == 12) require(t.hint.has_value(), "Replay hint");
+        if (frame == 16) {
+            auto resume = app::take(t.hud.runtime.semantic("resume"));
+            auto undo = app::take(t.hud.runtime.semantic("undo"));
+            require(t.stopped && !t.hint && resume.role == SemanticRole::button && resume.name == "Resume" &&
+                        resume.focused && !resume.actions.empty(),
+                    "Replay pause focus");
+            require(!undo.enabled && undo.actions.empty(), "Undo available behind modal");
+        }
+        if (frame == 24) require(!t.stopped && app::take(t.hud.runtime.semantic("undo")).enabled, "Replay resume");
+        if (frame == 27) require(t.game.board() == initial, "Replay undo");
+    }
 }
 
 void navigationTest(bool controller) {
@@ -93,6 +118,8 @@ void navigationTest(bool controller) {
     require(t.hud.runtime.focused() == "felt", "Cannot focus felt switch");
     press(Key::enter);
     require(t.stopped && t.hud.midnight(), "Cannot change felt while paused");
+    auto felt = app::take(t.hud.runtime.semantic("felt"));
+    require(felt.role == SemanticRole::switch_ && felt.focused && felt.selected == true, "Felt switch semantics");
     press(Key::up);
     press(Key::right);
     press(Key::enter);
@@ -132,6 +159,8 @@ void navigationTest(bool controller) {
         require(t.game.board().placed() == i + 1, "Navigation move failed at " + std::to_string(i));
     }
     require(t.game.board().won() && t.hud.runtime.focused() == "restart", "Victory focus");
+    auto restart = app::take(t.hud.runtime.semantic("restart"));
+    require(restart.focused && restart.name == "New Game" && !restart.actions.empty(), "Victory semantics");
     t.sync();
     require(t.wins == 1 && t.bestSeconds == int(t.elapsed), "Session result");
     press(Key::space);
@@ -334,6 +363,7 @@ void hintTest() {
 int main() {
     try {
         interactionTest();
+        benchmarkTest();
         hintTest();
         navigationTest(false);
         navigationTest(true);

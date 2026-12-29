@@ -49,6 +49,22 @@ Pop-Location
 
 The smoke test needs a desktop session, Vulkan and the Khronos validation layer. It replaces `klondike-1.ppm` and `klondike-2.ppm` in the working directory. Inspect the first capture for legible card corners and aligned HUD bars. In the second, check the resized board behind the centered pause dialog. The script also checks a simulated scale change. It does not compare pixels against reference images.
 
+## Replay and measure a frame
+
+Run `.\build\win\Release\klondike.exe --benchmark` from the repository root with a desktop session and a graphics queue that supports Vulkan timestamps. Leave the window at 960 × 640. The host uses 100% scale, full motion and a fixed 1/60 second step. It skips validation and forces a submission even when the picture stays the same.
+
+The [input script](../src/platform/windows/benchmark.hpp) starts with seed 42. Each 30-frame cycle draws a card, requests a hint, pauses, resumes and undoes the draw. The interaction test runs the same sequence without a GPU and checks modal focus, command availability and board restoration. Use the same C++ standard library for comparisons because `std::shuffle` can produce different deals across implementations.
+
+The first cycle warms up the renderer. The report averages the next 150 frames.
+
+| Measurement | Included work |
+| --- | --- |
+| CPU table | Scripted input, game and HUD updates, draw list construction |
+| CPU record and submit | Command recording, glyph preparation and queue submission after image acquisition |
+| GPU | Vulkan timestamps from the start of the upload command buffer through the end of the board and HUD pass, including any queue wait for the image |
+
+CPU values are wall times and exclude explicit fence waits, image acquisition and presentation. The benchmark waits for each frame to finish before reusing its queries. Compare runs on the same device and build configuration. The intervals can overlap, so adding them will not predict gameplay FPS.
+
 ## Refresh the README screenshots
 
 After the [Windows build](../README.md#build-on-windows) is configured, run this command from the repository root when the game’s appearance changes.

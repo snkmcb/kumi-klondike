@@ -3,6 +3,7 @@
 // and GPU capture.
 #include "presentation/table.hpp"
 #include "screenshots.hpp"
+#include "benchmark.hpp"
 #include "presentation/card_atlas.hpp"
 #include "ui/diagnostics.hpp"
 #ifndef NOMINMAX
@@ -123,6 +124,12 @@ struct App {
 
     bool smoke = false;
     bool screenshots = false;
+    bool profiling = false;
+    bool scripted() const { return smoke || profiling; }
+    VkQueryPool timestamps = VK_NULL_HANDLE;
+    uint64_t timestampMask = 0;
+    double tickNs = 0;
+    double tableMs = 0, recordMs = 0, gpuMs = 0;
     settings_native::Glyphs glyphs; // Readable fixed cells for the placeholder text.
     GlyphCache cache{glyphs};
     HWND window = nullptr;
@@ -183,8 +190,9 @@ struct App {
         std::vector<VkLayerProperties> layers(count);
         vk(vkEnumerateInstanceLayerProperties(&count, layers.data()), "enumerate layers");
         const char* layer = "VK_LAYER_KHRONOS_validation";
-        const bool validation =
-            std::ranges::any_of(layers, [&](const auto& found) { return std::strcmp(found.layerName, layer) == 0; });
+        const bool validation = !profiling && std::ranges::any_of(layers, [&](const auto& found) {
+            return std::strcmp(found.layerName, layer) == 0;
+        });
         if (smoke && !screenshots && !validation)
             throw std::runtime_error("The smoke requires VK_LAYER_KHRONOS_validation");
         std::vector<const char*> extensions{VK_KHR_SURFACE_EXTENSION_NAME, VK_KHR_WIN32_SURFACE_EXTENSION_NAME};
@@ -392,6 +400,7 @@ struct App {
     void shutdown() {
         if (device) {
             vkDeviceWaitIdle(device);
+            if (timestamps) vkDestroyQueryPool(device, timestamps, nullptr);
             if (renderer) renderer->retire(submitted);
             renderer.reset();
             clear_pages(cards);
@@ -580,14 +589,57 @@ struct App {
         page.bound = true;
     }
 
+    void startBenchmark() {
+        benchmark::prepare(game);
+        VkPhysicalDeviceProperties properties{};
+        vkGetPhysicalDeviceProperties(physical, &properties);
+        uint32_t count = 0;
+        vkGetPhysicalDeviceQueueFamilyProperties(physical, &count, nullptr);
+        std::vector<VkQueueFamilyProperties> families(count);
+        vkGetPhysicalDeviceQueueFamilyProperties(physical, &count, families.data());
+        const auto bits = families[family].timestampValidBits;
+        require(bits > 0, "Graphics queue does not support Vulkan timestamps");
+        timestampMask = UINT64_MAX >> (64 - bits);
+        tickNs = properties.limits.timestampPeriod;
+        VkQueryPoolCreateInfo info{VK_STRUCTURE_TYPE_QUERY_POOL_CREATE_INFO};
+        info.queryType = VK_QUERY_TYPE_TIMESTAMP;
+        info.queryCount = 2;
+        vk(vkCreateQueryPool(device, &info, nullptr, &timestamps), "create timestamp pool");
+        std::cout << "Benchmark on " << properties.deviceName << ", seed " << benchmark::seed << '\n';
+    }
+
+    void sampleBenchmark(VkFence fence) {
+        // Serialize only this run so the next frame can reuse both queries.
+        vk(vkWaitForFences(device, 1, &fence, VK_TRUE, UINT64_MAX), "wait for benchmark");
+        uint64_t ticks[2]{};
+        vk(vkGetQueryPoolResults(device, timestamps, 0, 2, sizeof(ticks), ticks, sizeof(uint64_t),
+                                 VK_QUERY_RESULT_64_BIT | VK_QUERY_RESULT_WAIT_BIT),
+           "read timestamps");
+        if (step >= benchmark::cycle) gpuMs += ((ticks[1] - ticks[0]) & timestampMask) * tickNs / 1e6;
+        if (++step == benchmark::frames) {
+            constexpr auto samples = benchmark::frames - benchmark::cycle;
+            std::cout << samples << " frames, mean ms/frame: CPU table " << tableMs / samples
+                      << ", CPU record and submit " << recordMs / samples << ", GPU " << gpuMs / samples << '\n';
+            quit = true;
+        }
+    }
+
     // ---- Frame
     // -----------------------------------------------------------------------------
     // Draws the HUD with the menus above it. Returns whether the window shows a
     // new frame.
     bool render() {
         if (minimized || (swapchain_stale && !fit_window())) return false;
+        Clock::time_point start;
+        if (profiling) {
+            require(extent.width == 960 && extent.height == 640 && scale == 1, "Benchmark viewport changed");
+            start = Clock::now();
+            benchmark::advance(game, step);
+        }
         auto frame = game.frame();
-        if (!smoke && presented == frame) return false;
+        const bool measure = profiling && step >= benchmark::cycle;
+        if (measure) tableMs += std::chrono::duration<double, std::milli>(Clock::now() - start).count();
+        if (!scripted() && presented == frame) return false;
         auto& slot = slots[slot_index];
         vk(vkWaitForFences(device, 1, &slot.fence, VK_TRUE, UINT64_MAX), "wait for a frame");
         renderer->retire(slot.frame);
@@ -606,12 +658,17 @@ struct App {
             held_target = next;
         }
         const auto index = *held_target;
+        if (measure) start = Clock::now();
         const auto& target = targets[index];
         VkCommandBufferBeginInfo begin{VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO};
         begin.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
         for (const auto commands : {slot.commands, slot.layers}) {
             vk(vkResetCommandBuffer(commands, 0), "reset commands");
             vk(vkBeginCommandBuffer(commands, &begin), "begin commands");
+        }
+        if (profiling) {
+            vkCmdResetQueryPool(slot.layers, timestamps, 0, 2);
+            vkCmdWriteTimestamp(slot.layers, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, timestamps, 0);
         }
         const auto atlas =
             take(prepare_glyph_atlas(frame, cache, scale, {1 + slot_index * atlas_limits.pages}, atlas_limits));
@@ -639,6 +696,7 @@ struct App {
         }
         ++submitted;
         vkCmdEndRenderPass(slot.commands);
+        if (profiling) vkCmdWriteTimestamp(slot.commands, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, timestamps, 1);
         const bool capture = std::exchange(capture_next, false);
         if (capture) record_capture(slot.commands, target.image);
         vk(vkEndCommandBuffer(slot.commands), "end commands");
@@ -656,6 +714,7 @@ struct App {
         batches[1].pSignalSemaphores = &target.rendered;
         vk(vkResetFences(device, 1, &slot.fence), "reset fence");
         vk(vkQueueSubmit(queue, 2, batches, slot.fence), "submit frame");
+        if (measure) recordMs += std::chrono::duration<double, std::milli>(Clock::now() - start).count();
         held_target.reset();
         slot.frame = submitted;
         VkPresentInfoKHR present{VK_STRUCTURE_TYPE_PRESENT_INFO_KHR};
@@ -671,6 +730,7 @@ struct App {
             vk(result, "present");
         slot_index = (slot_index + 1) % frames_in_flight;
         presented = std::move(frame);
+        if (profiling) sampleBenchmark(slot.fence);
         if (capture) {
             vk(vkWaitForFences(device, 1, &slot.fence, VK_TRUE, UINT64_MAX), "wait for a capture");
             read_capture();
@@ -699,15 +759,15 @@ struct App {
         if (std::exchange(dragging, false)) ReleaseCapture();
     }
     LRESULT message(UINT msg, WPARAM wparam, LPARAM lparam) {
-        // The smoke's input is its script's alone.
+        // Scripted runs own their input.
         const bool input = (msg >= WM_MOUSEFIRST && msg <= WM_MOUSELAST) || (msg >= WM_KEYFIRST && msg <= WM_KEYLAST);
-        if (smoke && (input || msg == WM_MOUSELEAVE || msg == WM_CAPTURECHANGED)) return 0;
+        if (scripted() && (input || msg == WM_MOUSELEAVE || msg == WM_CAPTURECHANGED)) return 0;
         switch (msg) {
             case WM_KILLFOCUS:
                 controller.reset();
                 break;
             case WM_SETTINGCHANGE:
-                updateMotion();
+                if (!profiling) updateMotion();
                 break;
             case WM_MOUSEMOVE:
                 if (!tracking_leave) {
@@ -767,7 +827,7 @@ struct App {
                 if (minimized) last_frame_at = Clock::now();
                 minimized = wparam == SIZE_MINIMIZED;
                 swapchain_stale = true;
-                if (renderer && !smoke) (void)turn(elapsed()); // The main loop rests while the window is dragged.
+                if (renderer && !scripted()) (void)turn(elapsed()); // The main loop rests while the window is dragged.
                 return 0;
             case WM_DPICHANGED: {
                 if (screenshots) return 0;
@@ -825,13 +885,14 @@ struct App {
                              CW_USEDEFAULT, CW_USEDEFAULT, nullptr, nullptr, type.hInstance, this))
             throw std::runtime_error("Cannot create the window");
         scale = GetDpiForWindow(window) / 96.f;
-        if (screenshots) scale = 1;
-        resize(screenshots ? screenshotSize : smoke ? Size{960, 640} : Size{1180, 800});
+        if (screenshots || profiling) scale = 1;
+        resize(screenshots ? screenshotSize : scripted() ? Size{960, 640} : Size{1180, 800});
         open_device();
-        ShowWindow(window, smoke ? SW_SHOWNOACTIVATE : SW_SHOWNORMAL);
+        ShowWindow(window, scripted() ? SW_SHOWNOACTIVATE : SW_SHOWNORMAL);
     }
     void run() {
         open_window();
+        if (profiling) startBenchmark();
         last_frame_at = Clock::now();
         while (!quit) {
             MSG msg;
@@ -840,6 +901,10 @@ struct App {
                 DispatchMessageW(&msg);
             }
             if (quit) break;
+            if (profiling) {
+                require(render(), "Benchmark frame was not presented");
+                continue;
+            }
             if (smoke) {
                 if (!turn(0)) throw std::runtime_error("Scripted frame was not presented");
                 script();
@@ -856,6 +921,7 @@ struct App {
             // about a frame.
             if (!turn(elapsed())) MsgWaitForMultipleObjectsEx(0, nullptr, 8, QS_ALLINPUT, MWMO_INPUTAVAILABLE);
         }
+        if (profiling) require(step == benchmark::frames, "Benchmark interrupted");
     }
     unsigned step = 0;
     unsigned captures = 0;
@@ -948,6 +1014,7 @@ int main(int argc, char** argv) {
 
         {
             App app;
+            app.profiling = argc > 1 && std::string_view(argv[1]) == "--benchmark";
             app.screenshots = argc > 1 && std::string_view(argv[1]) == "--screenshots";
             app.smoke = app.screenshots || (argc > 1 && std::string_view(argv[1]) == "--smoke");
             app.run();

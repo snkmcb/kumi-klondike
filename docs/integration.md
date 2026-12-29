@@ -38,6 +38,12 @@ Players use the same board focus with a keyboard or controller. The [Windows ada
 
 The [Vulkan menu navigator](https://github.com/animu-sphere/kumihimo/blob/92d21c03/examples/vulkan-menu/host/gamepad.hpp) handles stick thresholds, directional repeat and A/B press edges. The table routes dialog activation and cancellation with `CommandSource::gamepad`. Undo and New Game use local X/Y press edges during play. The example covers the navigation policy without a change to Kumihimo.
 
+## Inspecting HUD controls during replay
+
+On Kumihimo 92d21c03, the interaction test reads `Runtime::semantic(id)` after input dispatch. When Pause opens, Resume has focus and the underlying Undo button remains in the semantic tree with no enabled actions. After Resume, Undo is enabled again. The test also checks the felt switch's selected state and the victory button's accessible name and focus.
+
+These checks use the existing author IDs. The host [replays table input](development.md#replay-and-measure-a-frame) because the stock, deal and undo history live outside the UI tree. No upstream change is needed for this scenario.
+
 ## Input finding for upstream documentation
 
 **Status** — Candidate for a documentation or example request. The host workaround is covered by the interaction test. Check existing upstream guidance and issues before filing.
