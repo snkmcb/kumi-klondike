@@ -97,7 +97,7 @@ ctest --test-dir build/fonts -C Release -V -R "^typography$"
 
 The [typography test](../tests/typography.cpp) reads Noto Sans Regular and Noto Sans JP Regular from the pinned Kumihimo checkout's `tests/fixtures/fonts`. It requires no installed system fonts, window or GPU. It checks the missing glyph warning for `Aス` with only the Latin face selected, enables Japanese fallback, checks both face IDs and rasterizes both glyphs. It also compares the `fi` ligature and prints the score position and width in logical units for each shaper.
 
-The same HUD runs at 880 × 608, 960 × 640 and 1100 × 760. Inspect the [results](integration.md#hud-text-shaping) alongside the test output. The test checks text bounds, session record wrapping, guidance, pause and victory titles and dialog focus. It cannot detect clipping inside a widget or judge pixel legibility.
+The same HUD runs at 880 × 608, 960 × 640 and 1100 × 760. Inspect the [results](integration.md#hud-text-shaping) alongside the test output. The test requires the session record to fit on one line in both the pause and victory dialogs. It also checks text bounds, guidance, dialog titles and focus. It cannot detect clipping inside a widget or judge pixel legibility.
 
 ### Compare Vulkan renderers
 
