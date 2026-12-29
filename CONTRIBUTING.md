@@ -4,7 +4,7 @@ Contributions can improve the game, document a Kumihimo integration problem, or 
 
 ## Choose a change
 
-Search [existing issues](https://github.com/snkmcb/kumi-klondike/issues) before opening a report. For a larger change, describe the player experience and how to verify it. The [roadmap](docs/roadmap.md) lists planned experiments. Small fixes and documentation corrections can go straight to a pull request.
+Search [existing issues](https://github.com/snkmcb/kumi-klondike/issues) before opening a report. For a larger change, describe the player experience and how to verify it. Review the [roadmap](docs/roadmap.md), check [current tasks](docs/current.md) for overlap and follow the [task lifecycle](docs/direction.md#task-lifecycle) when picking up a [backlog entry](docs/backlog.md). Small fixes and documentation corrections can go straight to a pull request.
 
 Use [Security](SECURITY.md) for suspected vulnerabilities. Keep sensitive details out of public discussions.
 

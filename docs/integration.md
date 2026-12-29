@@ -46,7 +46,7 @@ These checks use the existing author IDs. The host [replays table input](develop
 
 ## Input finding for upstream documentation
 
-**Status** — Candidate for a documentation or example request. The host workaround is covered by the interaction test. Check existing upstream guidance and issues before filing.
+**Status** — Open documentation request [animu-sphere/kumihimo#747](https://github.com/animu-sphere/kumihimo/issues/747). The [upstream guide](https://github.com/animu-sphere/kumihimo/blob/main/docs/architecture/input.md#sharing-input-with-a-world) offers every event to the UI first. We asked how to finish the sequence when the host takes exclusive control after the press. The interaction test covers the local workaround on Kumihimo 92d21c03.
 
 1. Mount a full-screen stack and column with `pointer_through` on both containers. Place a button in the header.
 2. Dispatch a pointer down in the transparent middle. When the runtime returns `claimed == false`, route the gesture to the game and deliver its release only to the game.
