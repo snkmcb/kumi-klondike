@@ -4,7 +4,7 @@ Use the [upstream reporting workflow](../AGENTS.md#report-findings-to-kumihimo) 
 
 ## Baseline
 
-The Windows build uses [Kumihimo 92d21c03](https://github.com/animu-sphere/kumihimo/tree/92d21c03b1abe41dca1fae2703c65d1da068ffef). The Win32 and Vulkan host in [main.cpp](../src/platform/windows/main.cpp) adapts the upstream Game UI window example under [Apache 2.0](../licenses/Kumihimo.txt). The build also includes the settings starter's Win32 glyph rasterizer. These example paths tie the host to a source checkout. A packaged host helper would simplify upgrades.
+The Windows build uses [Kumihimo v0.12.0](https://github.com/animu-sphere/kumihimo/tree/6f669b62075a5f1cedb7a8cf5e8092e2ec247846). The Win32 and Vulkan host in [main.cpp](../src/platform/windows/main.cpp) adapts the upstream Game UI window example under [Apache 2.0](../licenses/Kumihimo.txt). The build also includes the settings starter's Win32 glyph rasterizer. These example paths tie the host to a source checkout. A packaged host helper would simplify upgrades.
 
 ## Composition
 
@@ -44,17 +44,15 @@ On Kumihimo 92d21c03, the interaction test reads `Runtime::semantic(id)` after i
 
 These checks use the existing author IDs. The host [replays table input](development.md#replay-and-measure-a-frame) because the stock, deal and undo history live outside the UI tree. No upstream change is needed for this scenario.
 
-## Input finding for upstream documentation
+## Pointer ownership across the board and HUD
 
-**Status** — Open documentation request [animu-sphere/kumihimo#747](https://github.com/animu-sphere/kumihimo/issues/747). The [upstream guide](https://github.com/animu-sphere/kumihimo/blob/main/docs/architecture/input.md#sharing-input-with-a-world) offers every event to the UI first. We asked how to finish the sequence when the host takes exclusive control after the press. The interaction test covers the local workaround on Kumihimo 92d21c03.
+**Resolved in v0.12.0.** [Kumihimo #747](https://github.com/animu-sphere/kumihimo/issues/747) closed with [#749](https://github.com/animu-sphere/kumihimo/pull/749) at [63c0ce42](https://github.com/animu-sphere/kumihimo/commit/63c0ce424cd90a3cf03499bdc11899bbd8f6200e). The change added guidance and regression tests. Runtime behavior stayed the same.
 
-1. Mount a full-screen stack and column with `pointer_through` on both containers. Place a button in the header.
-2. Dispatch a pointer down in the transparent middle. When the runtime returns `claimed == false`, route the gesture to the game and deliver its release only to the game.
-3. Click the header button with the same pointer ID.
+On 92d21c03, a press through the transparent HUD reached the board. When only the board received the release, the runtime treated the next press with the same pointer ID as part of the unfinished sequence. The first click on Pause after a stock draw did nothing.
 
-In the interaction test, the first Pause click after drawing a card did not execute. Sending `PointerCancel` to the runtime when the board accepts the unclaimed press fixed the sequence. Win32 retains mouse capture across HUD boundaries and the game keeps the drag until release or cancellation. A modal blocks board input even when the pointer misses the dialog.
+The [input guide](https://github.com/animu-sphere/kumihimo/blob/6f669b62/docs/architecture/input.md#sharing-input-with-a-world) supports forwarding events through release or ending the UI sequence when the board takes over. [Table::point](../src/presentation/table.cpp) takes exclusive ownership. It sends one `PointerCancel` with the same pointer ID immediately after an unclaimed press and keeps subsequent moves and release on the board. This cancellation remains required for that routing policy.
 
-An upstream example could document how to end an unclaimed sequence when the host takes exclusive control. The acceptance test is a world click followed by a working HUD click, plus a world drag over a HUD control without activating it. This finding concerns gesture ownership. No change to Kumihimo core has been established as necessary.
+On v0.12.0 (6f669b62), the [interaction test](../tests/interaction.cpp) passed both regressions. The first Pause click after drawing from the stock opened the dialog. Dragging a card across Pause left the dialog closed and the drop on the foundation succeeded.
 
 ## Card motion
 

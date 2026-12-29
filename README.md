@@ -43,7 +43,7 @@ During play, **X** undoes one action and **Y** immediately starts a new deal, cl
 
 ## Build on Windows
 
-Use CMake 3.25 or newer, Git, Visual Studio with Desktop development with C++, and a Vulkan 1.3 SDK with Slang (`slangc`). Set `VULKAN_SDK` to the installed SDK and put its Bin directory on PATH. The tested SDK was 1.4.350.0.
+Use CMake 3.25 or newer, Git, Visual Studio with Desktop development with C++, and a Vulkan 1.3 SDK with Slang (`slangc`). Set `VULKAN_SDK` to the installed SDK and put its Bin directory on PATH. Kumihimo v0.12.0 requires Slang 2026.8, included in Vulkan SDK 1.4.350.0.
 
 ```powershell
 cmake -S . -B build/win -A x64

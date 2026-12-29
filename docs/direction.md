@@ -39,7 +39,7 @@ Use the [RTX A5000 replay](integration.md#sustained-replay) as a reference. Repe
 
 ## Kumihimo feedback
 
-Record the revision, expected and observed behavior, minimal reproduction, workaround, regression coverage and relevance to other hosts. Check existing guides, examples and issues before choosing a documentation change, example, API improvement or core fix. Follow the [reporting workflow](../AGENTS.md#report-findings-to-kumihimo). The [pointer ownership finding](integration.md#input-finding-for-upstream-documentation) shows how to track an upstream request alongside a local workaround.
+Record the revision, expected and observed behavior, minimal reproduction, workaround, regression coverage and relevance to other hosts. Check existing guides, examples and issues before choosing a documentation change, example, API improvement or core fix. Follow the [reporting workflow](../AGENTS.md#report-findings-to-kumihimo). The [pointer ownership finding](integration.md#pointer-ownership-across-the-board-and-hud) shows how to verify a documented integration pattern after an upstream request closes.
 
 ## Scope limits
 
