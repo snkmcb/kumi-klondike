@@ -4,7 +4,9 @@ Use the [upstream reporting workflow](../AGENTS.md#report-findings-to-kumihimo) 
 
 ## Baseline
 
-The Windows build uses [Kumihimo v0.12.0](https://github.com/animu-sphere/kumihimo/tree/6f669b62075a5f1cedb7a8cf5e8092e2ec247846). The Win32 and Vulkan host in [main.cpp](../src/platform/windows/main.cpp) adapts the upstream Game UI window example under [Apache 2.0](../licenses/Kumihimo.txt). The build also includes the settings starter's Win32 glyph rasterizer. These example paths tie the host to a source checkout. A packaged host helper would simplify upgrades.
+The Windows build uses [Kumihimo v0.12.0](https://github.com/animu-sphere/kumihimo/tree/6f669b62075a5f1cedb7a8cf5e8092e2ec247846). The Win32 and Vulkan host in [main.cpp](../src/platform/windows/main.cpp) adapts the upstream Game UI window example under [Apache 2.0](../licenses/Kumihimo.txt). The build also includes the settings starter's Win32 glyph rasterizer. These example paths tie the host to a source checkout.
+
+[Kumihimo #753](https://github.com/animu-sphere/kumihimo/issues/753) (open feature request) proposes an optional presentation adapter for games without a renderer. The table already supplies the same board and HUD commands without Vulkan types. Even the shared path maintains swapchain, upload and retirement code locally. A reusable adapter could own those details while the same game code runs with windowed and headless presenters. Cross-backend parity remains unverified.
 
 ## Composition
 
