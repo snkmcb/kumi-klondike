@@ -129,7 +129,8 @@ struct App {
     VkQueryPool timestamps = VK_NULL_HANDLE;
     uint64_t timestampMask = 0;
     double tickNs = 0;
-    double tableMs = 0, recordMs = 0, gpuMs = 0;
+    unsigned benchmarkFrames = benchmark::frames;
+    std::vector<double> tableMs, recordMs, gpuMs;
     settings_native::Glyphs glyphs; // Readable fixed cells for the placeholder text.
     GlyphCache cache{glyphs};
     HWND window = nullptr;
@@ -591,6 +592,7 @@ struct App {
 
     void startBenchmark() {
         benchmark::prepare(game);
+        for (auto* series : {&tableMs, &recordMs, &gpuMs}) series->reserve(benchmarkFrames - benchmark::cycle);
         VkPhysicalDeviceProperties properties{};
         vkGetPhysicalDeviceProperties(physical, &properties);
         uint32_t count = 0;
@@ -615,11 +617,18 @@ struct App {
         vk(vkGetQueryPoolResults(device, timestamps, 0, 2, sizeof(ticks), ticks, sizeof(uint64_t),
                                  VK_QUERY_RESULT_64_BIT | VK_QUERY_RESULT_WAIT_BIT),
            "read timestamps");
-        if (step >= benchmark::cycle) gpuMs += ((ticks[1] - ticks[0]) & timestampMask) * tickNs / 1e6;
-        if (++step == benchmark::frames) {
-            constexpr auto samples = benchmark::frames - benchmark::cycle;
-            std::cout << samples << " frames, mean ms/frame: CPU table " << tableMs / samples
-                      << ", CPU record and submit " << recordMs / samples << ", GPU " << gpuMs / samples << '\n';
+        if (step >= benchmark::cycle) gpuMs.push_back(((ticks[1] - ticks[0]) & timestampMask) * tickNs / 1e6);
+        if (++step == benchmarkFrames) {
+            const auto table = benchmark::summarize(tableMs);
+            const auto record = benchmark::summarize(recordMs);
+            const auto gpu = benchmark::summarize(gpuMs);
+            auto report = [&](const char* label, double benchmark::Summary::* value) {
+                std::cout << gpuMs.size() << " frames, " << label << " ms/frame: CPU table " << table.*value
+                          << ", CPU record and submit " << record.*value << ", GPU " << gpu.*value << '\n';
+            };
+            report("mean", &benchmark::Summary::mean);
+            report("p95", &benchmark::Summary::p95);
+            report("max", &benchmark::Summary::peak);
             quit = true;
         }
     }
@@ -638,7 +647,7 @@ struct App {
         }
         auto frame = game.frame();
         const bool measure = profiling && step >= benchmark::cycle;
-        if (measure) tableMs += std::chrono::duration<double, std::milli>(Clock::now() - start).count();
+        if (measure) tableMs.push_back(std::chrono::duration<double, std::milli>(Clock::now() - start).count());
         if (!scripted() && presented == frame) return false;
         auto& slot = slots[slot_index];
         vk(vkWaitForFences(device, 1, &slot.fence, VK_TRUE, UINT64_MAX), "wait for a frame");
@@ -714,7 +723,7 @@ struct App {
         batches[1].pSignalSemaphores = &target.rendered;
         vk(vkResetFences(device, 1, &slot.fence), "reset fence");
         vk(vkQueueSubmit(queue, 2, batches, slot.fence), "submit frame");
-        if (measure) recordMs += std::chrono::duration<double, std::milli>(Clock::now() - start).count();
+        if (measure) recordMs.push_back(std::chrono::duration<double, std::milli>(Clock::now() - start).count());
         held_target.reset();
         slot.frame = submitted;
         VkPresentInfoKHR present{VK_STRUCTURE_TYPE_PRESENT_INFO_KHR};
@@ -921,7 +930,7 @@ struct App {
             // about a frame.
             if (!turn(elapsed())) MsgWaitForMultipleObjectsEx(0, nullptr, 8, QS_ALLINPUT, MWMO_INPUTAVAILABLE);
         }
-        if (profiling) require(step == benchmark::frames, "Benchmark interrupted");
+        if (profiling) require(step == benchmarkFrames, "Benchmark interrupted");
     }
     unsigned step = 0;
     unsigned captures = 0;
@@ -1014,9 +1023,11 @@ int main(int argc, char** argv) {
 
         {
             App app;
-            app.profiling = argc > 1 && std::string_view(argv[1]) == "--benchmark";
-            app.screenshots = argc > 1 && std::string_view(argv[1]) == "--screenshots";
-            app.smoke = app.screenshots || (argc > 1 && std::string_view(argv[1]) == "--smoke");
+            const std::string_view mode = argc > 1 ? argv[1] : "";
+            app.profiling = mode == "--benchmark" || mode == "--benchmark-long";
+            if (mode == "--benchmark-long") app.benchmarkFrames = benchmark::longFrames;
+            app.screenshots = mode == "--screenshots";
+            app.smoke = app.screenshots || mode == "--smoke";
             app.run();
             require(app.failure.empty(), app.failure);
         }

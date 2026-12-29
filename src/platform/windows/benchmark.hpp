@@ -1,10 +1,26 @@
 #pragma once
 #include "presentation/table.hpp"
+#include <algorithm>
+#include <numeric>
+#include <vector>
 
 namespace app::benchmark {
 constexpr unsigned seed = 42;
 constexpr unsigned cycle = 30;
 constexpr unsigned frames = cycle * 6;
+constexpr unsigned longFrames = cycle * 121;
+
+struct Summary {
+    double mean, p95, peak;
+};
+
+// Sort only after the last measured frame. Nearest rank rounds 95% up.
+inline Summary summarize(std::vector<double>& samples) {
+    std::ranges::sort(samples);
+    const auto rank = samples.size() - samples.size() / 20;
+    const double p95 = samples.at(rank - 1);
+    return {std::accumulate(samples.begin(), samples.end(), 0.0) / samples.size(), p95, samples.back()};
+}
 
 inline void prepare(Table& table) {
     table.game = klondike::Game(klondike::deal(seed));

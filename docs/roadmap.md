@@ -12,7 +12,7 @@ The project uses a playable game to evaluate Kumihimo as a game UI runtime. Each
 | 5. Navigation | Keyboard and XInput implemented | Keys and simulated controller samples each finish a deal, restore focus after pause and return to the stock after victory. Verify connection, focus loss and repeat on a physical controller. |
 | 6. Guidance | Implemented | Interaction tests compare hint outlines with card bounds after resize. The Vulkan smoke test retains a hint across a simulated 125% scale change. |
 | 7. Customization | Implemented for the current session | Switch felt colors with the pointer, keyboard or controller while paused. Interaction tests check the setting across deals and track wins and best times. |
-| 8. Regression and performance | Scripted baseline implemented | [Replay a fixed deal and input sequence](development.md#replay-and-measure-a-frame), check HUD semantics in the interaction test and measure CPU and GPU costs with `--benchmark`. |
+| 8. Regression and performance | Short and sustained replay implemented | [Replay a fixed deal and input sequence](development.md#replay-and-measure-a-frame), check HUD semantics over 121 cycles and compare mean, p95 and maximum CPU and GPU costs over 150 or 3,600 measured frames. |
 
 ## Upstream feedback
 
