@@ -2,6 +2,16 @@
 
 Start with the [Windows build](../README.md#build-on-windows). Run the commands below from the repository root. The examples use a multi-configuration Visual Studio generator.
 
+## Continuous integration
+
+Pull requests and pushes to `main` run [standalone rules](../.github/workflows/ci.yml) with GCC, Clang and MSVC. Setting `KLONDIKE_APP=OFF` skips the Vulkan SDK installation and the Kumihimo download and build.
+
+For changes to the HUD, host or dependency pin, use the local Windows checks below or select **Windows application** and **Run workflow** in GitHub Actions. This [manual workflow](../.github/workflows/windows.yml) builds Kumihimo from source and runs both rules and interaction tests. The smoke test, screenshots and benchmarks require a desktop and GPU and run locally.
+
+The Windows job builds the application with MSVC and runs both rules and interaction tests. Use the commands below to reproduce those checks locally. The Vulkan smoke test, screenshots and benchmarks require a desktop and GPU and run separately.
+
+The Windows job verifies the Vulkan SDK 1.4.350.0 installer against the SHA-256 from [LunarG's file list](https://vulkan.lunarg.com/sdk/files.json). When upgrading, update the version and checksum together and check that the bundled `slangc -version` matches the version Kumihimo requires.
+
 ## Use a local Kumihimo checkout
 
 The default build fetches the commit in [Kumihimo.cmake](../cmake/Kumihimo.cmake). To test upstream changes, configure with a source override. This uses the working tree, including uncommitted changes.

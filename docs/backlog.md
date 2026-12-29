@@ -1,14 +1,8 @@
 # Backlog
 
-Start with KL-001. Move an entry to [current tasks](current.md) when work begins. Follow the [task lifecycle](direction.md#task-lifecycle) and leave gaps in the ID sequence intact.
+Move an entry to [current tasks](current.md) when work begins. Follow the [task lifecycle](direction.md#task-lifecycle) and leave gaps in the ID sequence intact.
 
 ## P0
-
-### KL-001 — Continuous integration
-
-Catch rule and UI regressions on pushes and pull requests. Pin the Vulkan SDK and Slang setup for reproducible builds.
-
-The workflow must show failures for Rules on Ubuntu with GCC and Clang, and for Rules, Interaction and the application build on Windows with MSVC. Keep GPU checks separate from ordinary CI.
 
 ### KL-002 — Compose an independent game renderer with the HUD
 

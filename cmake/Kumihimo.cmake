@@ -5,7 +5,7 @@ set(KUMIHIMO_BUILD_DEFAULT_FONTS OFF)
 set(KUMIHIMO_BUILD_FONTS_BUILTIN OFF)
 FetchContent_Declare(kumihimo
   GIT_REPOSITORY https://github.com/animu-sphere/kumihimo.git
-  GIT_TAG 92d21c03b1abe41dca1fae2703c65d1da068ffef
+  GIT_TAG 6f669b62075a5f1cedb7a8cf5e8092e2ec247846 # v0.12.0
 )
 FetchContent_MakeAvailable(kumihimo)
 find_package(Vulkan 1.3 REQUIRED)

@@ -6,7 +6,7 @@ Use playable Klondike to evaluate Kumihimo as a game UI runtime. Each milestone 
 
 | Priority | Goal | What success looks like |
 | --- | --- | --- |
-| P0 | Reliable regression checks | On every pull request and push, CI checks rules across toolchains, builds the Windows game and runs interaction tests. |
+| P0 | Reliable regression checks | Pull requests and pushes to main check standalone rules across toolchains. A manual workflow builds the Windows game and runs interaction tests. |
 | P0 | Independent Vulkan rendering | A small experiment demonstrates how a game renderer and HUD share a device with explicit synchronization and resource ownership. The shared path remains available for comparison. |
 | P1 | Readable, adaptable UI | Production text shaping, themes and scaling preserve layout, input alignment and focus. |
 | P1 | Windows play outside development | A standalone package launches outside the build tree. Physical controller and mixed-DPI checks establish what players can expect. |
