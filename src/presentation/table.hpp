@@ -27,7 +27,9 @@ struct Table {
     void key(kumihimo::Key key, kumihimo::CommandSource source = kumihimo::CommandSource::keyboard);
     void point(decltype(kumihimo::InputEvent::data) data);
     kumihimo::Rect area(int pile, int index = 0) const;
-    kumihimo::UiDrawList frame() const;
+    enum class Felt { included, external };
+    kumihimo::Color feltColor() const;
+    kumihimo::UiDrawList frame(Felt felt = Felt::included) const;
 
 private:
     void clearHint();

@@ -2,14 +2,6 @@
 
 Move an entry to [current tasks](current.md) when work begins. Follow the [task lifecycle](direction.md#task-lifecycle) and leave gaps in the ID sequence intact.
 
-## P0
-
-### KL-002 — Compose an independent game renderer with the HUD
-
-Test a minimal game pipeline and the Kumihimo HUD on the same Vulkan device. Compare draw order, synchronization, resource lifetimes and resize behavior with the shared path.
-
-Provide a reproducible scene, synchronization validation results, a comparison with the baseline and a decision on upstream feedback.
-
 ## P1
 
 ### KL-003 — Production text shaping

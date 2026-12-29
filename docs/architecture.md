@@ -27,4 +27,6 @@ The game owns the deal and move history. The table owns interaction and elapsed 
 4. The table updates HUD signals. The board renderer uses the same geometry for drawing and picking, then appends the HUD commands.
 5. The host submits changed frames to Vulkan. Resize invalidates the last presentation and updates both the logical viewport and swapchain.
 
+The [independent smoke path](integration.md#independent-felt-pipeline) asks the table to omit the felt and draws that color in a host pipeline before submitting the remaining list. The same table geometry and input routing serve both paths.
+
 For resource lifetime and the pointer cancellation regression, see [Integration notes](integration.md).

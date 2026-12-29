@@ -4,7 +4,9 @@ Use the [upstream reporting workflow](../AGENTS.md#report-findings-to-kumihimo) 
 
 ## Baseline
 
-The Windows build uses [Kumihimo v0.12.0](https://github.com/animu-sphere/kumihimo/tree/6f669b62075a5f1cedb7a8cf5e8092e2ec247846). The Win32 and Vulkan host in [main.cpp](../src/platform/windows/main.cpp) adapts the upstream Game UI window example under [Apache 2.0](../licenses/Kumihimo.txt). The build also includes the settings starter's Win32 glyph rasterizer. These example paths tie the host to a source checkout. A packaged host helper would simplify upgrades.
+The Windows build uses [Kumihimo v0.12.0](https://github.com/animu-sphere/kumihimo/tree/6f669b62075a5f1cedb7a8cf5e8092e2ec247846). The Win32 and Vulkan host in [main.cpp](../src/platform/windows/main.cpp) adapts the upstream Game UI window example under [Apache 2.0](../licenses/Kumihimo.txt). The build also includes the settings starter's Win32 glyph rasterizer. These example paths tie the host to a source checkout.
+
+[Kumihimo #753](https://github.com/animu-sphere/kumihimo/issues/753) (open feature request) proposes an optional presentation adapter for games without a renderer. The table already supplies the same board and HUD commands without Vulkan types. Even the shared path maintains swapchain, upload and retirement code locally. A reusable adapter could own those details while the same game code runs with windowed and headless presenters. Cross-backend parity remains unverified.
 
 ## Composition
 
@@ -12,11 +14,24 @@ The Windows build uses [Kumihimo v0.12.0](https://github.com/animu-sphere/kumihi
 
 The game owns sprite positions and hit testing. [card_atlas.cpp](../src/platform/windows/card_atlas.cpp) generates a single 2048-square BGRA atlas with GDI+ and installed Segoe UI fonts. The host binds it once as image 64, separate from the per-frame glyph pages. The first frame fence protects the upload buffer. The atlas stays bound across swapchain changes and is destroyed after the device becomes idle.
 
-The host emits board primitives and textured quads before the HUD commands in one draw list. Kumihimo's Vulkan backend handles batching and its Slang shaders draw both layers in the same render pass. This tests texture ownership and ordering while keeping the first renderer small. A separate game graphics pipeline and synchronization across engines remain untested.
+By default the host emits board primitives and textured quads before the HUD commands in one draw list. Kumihimo's Vulkan backend handles batching and its Slang shaders draw both layers in the same render pass.
 
 The same logical viewport drives card layout and HUD resizing. The minimum client area is 800 by 600 logical units. Long runs reduce card size to keep the exposed corners readable. Resizing cancels a board gesture.
 
 The Hint command on Kumihimo 92d21c03 uses a string signal for the footer and game-owned outlines for the preview. The table stores pile and card indices so each frame uses the current card bounds. Grouping Hint and Undo in a nested row keeps both click targets fixed when the footer text changes width. The interaction test checks the outlines at 960 × 640, 1100 × 760 and 880 × 608 logical units. Existing commands and layout controls covered this interaction without an upstream change.
+
+### Independent felt pipeline
+
+The [comparison target](development.md#compare-vulkan-renderers) checks whether keyboard focus and the pause dialog still appear above a game-owned background. With Kumihimo v0.12.0 on Windows x64 Release, NVIDIA RTX A5000 driver 597.16, both paths passed synchronization validation. The gameplay and resized pause captures each matched their shared counterpart byte for byte. Both retained the hint and keyboard focus after the simulated scale change. The interaction test checks that separating either felt color leaves every remaining draw command unchanged.
+
+| Concern | Shared path | Independent smoke path |
+| --- | --- | --- |
+| Draw order | Kumihimo draws felt, cards and HUD in list order. | The host draws an opaque full-screen triangle first, then calls `set_target` and `submit` for cards and HUD in the same subpass. |
+| Synchronization | Uploads precede drawing. The draw submission waits for image acquisition at color output. | The same queue and attachment ordering cover both pipelines. No intermediate texture, barrier or extra semaphore is needed. |
+| Lifetime | The host retires frames after slot fences and keeps the deck bound across resize. | Shader modules live through pipeline creation. Push constants carry color. The host destroys the pipeline and layout after device idle and before destroying the pass. |
+| Resize | Rebuild swapchain targets after device idle and update the logical viewport. | Reuse the pipeline with the same render pass and set viewport and scissor from the new pixel extent. |
+
+The first host shader used `SV_VertexID`. Slang emitted a BaseVertex read and validation reported `VUID-VkShaderModuleCreateInfo-pCode-08740` because the device did not enable shaderDrawParameters. Using `SV_VulkanVertexID` as in [Kumihimo's shader](https://github.com/animu-sphere/kumihimo/blob/6f669b62075a5f1cedb7a8cf5e8092e2ec247846/backends/vulkan/shaders/primitive.slang) removed the DrawParameters capability. This was a host shader mistake. The existing [Vulkan target contract](https://github.com/animu-sphere/kumihimo/blob/6f669b62075a5f1cedb7a8cf5e8092e2ec247846/backends/vulkan/include/kumihimo/vulkan/renderer.hpp) covered composition, so no upstream request is needed. Keep the simpler shared path for play. Separate queues, cross-engine synchronization and other GPUs remain unverified.
 
 ## Pause settings and session records
 

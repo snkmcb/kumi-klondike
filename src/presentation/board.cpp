@@ -40,12 +40,12 @@ Table::Pick Table::hit(Point at) const {
     }
     return {};
 }
-UiDrawList Table::frame() const {
+Color Table::feltColor() const { return hud.midnight() ? Color{.09f, .16f, .30f, 1} : Color{.055f, .305f, .278f, 1}; }
+UiDrawList Table::frame(Felt felt) const {
     using namespace klondike;
     UiDrawList list;
     auto& out = list.commands;
-    const Color felt = hud.midnight() ? Color{.09f, .16f, .30f, 1} : Color{.055f, .305f, .278f, 1};
-    out.emplace_back(DrawRect{{{}, size}, felt});
+    if (felt == Felt::included) out.emplace_back(DrawRect{{{}, size}, feltColor()});
     auto sprite = [&](Rect r, int n) {
         out.emplace_back(DrawImage{r,
                                    deck_image,
