@@ -21,7 +21,7 @@ struct Table {
     void cancel();
     void screen(kumihimo::Size size);
     void act(Action action);
-    void key(kumihimo::Key key);
+    void key(kumihimo::Key key, kumihimo::CommandSource source = kumihimo::CommandSource::keyboard);
     void point(decltype(kumihimo::InputEvent::data) data);
     kumihimo::Rect area(int pile, int index = 0) const;
     kumihimo::UiDrawList frame() const;

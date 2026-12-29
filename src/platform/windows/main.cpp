@@ -13,6 +13,7 @@
 #endif
 #include <windows.h>
 #include <windowsx.h>
+#include "gamepad.hpp"
 #define VK_USE_PLATFORM_WIN32_KHR
 #include <algorithm>
 #include <array>
@@ -114,6 +115,7 @@ struct Capture {
 struct App {
     App() = default;
     Table game;
+    Gamepad controller;
     FrameSlot cards;
     App(const App&) = delete;
     App& operator=(const App&) = delete;
@@ -701,6 +703,9 @@ struct App {
         const bool input = (msg >= WM_MOUSEFIRST && msg <= WM_MOUSELAST) || (msg >= WM_KEYFIRST && msg <= WM_KEYLAST);
         if (smoke && (input || msg == WM_MOUSELEAVE || msg == WM_CAPTURECHANGED)) return 0;
         switch (msg) {
+            case WM_KILLFOCUS:
+                controller.reset();
+                break;
             case WM_SETTINGCHANGE:
                 updateMotion();
                 break;
@@ -845,6 +850,7 @@ struct App {
                 last_frame_at = Clock::now();
                 continue;
             }
+            controller.poll(game, window);
             // Without a new frame, which waits for the display, look again after
             // about a frame.
             if (!turn(elapsed())) MsgWaitForMultipleObjectsEx(0, nullptr, 8, QS_ALLINPUT, MWMO_INPUTAVAILABLE);

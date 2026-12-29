@@ -17,7 +17,7 @@ The game owns the deal and move history. The table owns interaction and elapsed 
 
 - `klondike_rules` is a header-only C++20 target. It owns no platform, rendering or UI types.
 - `klondike_table` links the rules and Kumihimo core. It produces a draw list with logical coordinates. The interaction test links this library directly.
-- `klondike` supplies the Windows host and Vulkan backend. It translates keyboard shortcuts to table actions, maps pointer coordinates to logical units and presents the draw list.
+- `klondike` supplies the Windows host and Vulkan backend. It translates keyboard and XInput controls to table actions, maps pointer coordinates to logical units and presents the draw list.
 
 ## A move from press to frame
 

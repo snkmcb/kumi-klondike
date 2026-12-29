@@ -22,6 +22,12 @@ On Kumihimo 92d21c03, the board cards are sprites without runtime node IDs. The 
 
 The [modal guide](https://github.com/animu-sphere/kumihimo/blob/92d21c03/docs/guides/modal-dialog.md) and Vulkan menu example cover the runtime side. Dispatch one logical `Activate` or `Cancel` with keyboard source while the dialog owns input. Outside dialogs, a previous pointer press can leave a HUD button focused, so the table handles board activation directly. The interaction test checks initial focus on Resume and New Game and plays through both dialogs. This is host routing policy. No upstream change is needed.
 
+## Gamepad navigation
+
+Players use the same board focus with a keyboard or controller. The [Windows adapter](../src/platform/windows/gamepad.hpp) polls one XInput slot while the window is in the foreground. Losing focus or disconnecting resets held input. When no device is available the host scans at most once per second.
+
+The [Vulkan menu navigator](https://github.com/animu-sphere/kumihimo/blob/92d21c03/examples/vulkan-menu/host/gamepad.hpp) handles stick thresholds, directional repeat and A/B press edges. The table routes dialog activation and cancellation with `CommandSource::gamepad`. Undo and New Game use local X/Y press edges during play. The example covers the navigation policy without a change to Kumihimo.
+
 ## Input finding for upstream documentation
 
 **Status** — Candidate for a documentation or example request. The host workaround is covered by the interaction test. Check existing upstream guidance and issues before filing.
@@ -46,4 +52,5 @@ Following the [Game UI example](https://github.com/animu-sphere/kumihimo/blob/92
 - [Interaction test](../tests/interaction.cpp) drives the real HUD runtime without a window. It covers transparent input, pause and resume, clock separation, undo, dragging over Pause, resize, all 52 foundation moves, a final score of 625 and a new game.
 - The Vulkan smoke test passed on an NVIDIA RTX A5000 with synchronization validation. The board and paused dialog were inspected at 960 by 640 and 1100 by 760. A simulated 1.25x scale change verified the logical width. Physical monitor transitions, other GPUs and sustained frame costs remain unverified.
 - The interaction test compares card draw commands before a move and after Undo during travel and reveal. It also changes motion preferences during play. Live Windows settings changes remain unverified.
-- Next steps include full keyboard and gamepad navigation and testing HUD typography with a production text shaper. The current HUD uses placeholder shaping with Windows glyphs.
+- The interaction test also finishes a deal with keyboard input and simulated XInput samples. It checks held buttons on connection and refocus, stick drift and repeat. Physical controllers and live device switching remain unverified.
+- Testing HUD typography with a production text shaper remains open. The current HUD uses placeholder shaping with Windows glyphs.

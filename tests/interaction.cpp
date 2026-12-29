@@ -1,5 +1,6 @@
 #include "presentation/table.hpp"
 #include "presentation/card_atlas.hpp"
+#include "platform/windows/gamepad.hpp"
 #include <iostream>
 #include <stdexcept>
 
@@ -21,39 +22,98 @@ klondike::Board solvable() {
     return b;
 }
 
-void keyboardTest() {
+void navigationTest(bool controller) {
     using namespace klondike;
     app::Table t;
+    app::Gamepad pad;
+    std::chrono::microseconds now{};
+    auto sample = [&](WORD buttons, int x = 0) {
+        XINPUT_GAMEPAD state{};
+        state.wButtons = buttons;
+        state.sThumbLX = x;
+        pad.update(t, state, now);
+        now += std::chrono::milliseconds(10);
+    };
+    auto tap = [&](WORD buttons) {
+        sample(buttons);
+        sample(0);
+    };
+    auto press = [&](Key key) {
+        if (!controller) return t.key(key);
+        switch (key) {
+            case Key::left:
+                return tap(XINPUT_GAMEPAD_DPAD_LEFT);
+            case Key::right:
+                return tap(XINPUT_GAMEPAD_DPAD_RIGHT);
+            case Key::down:
+                return tap(XINPUT_GAMEPAD_DPAD_DOWN);
+            case Key::up:
+                return tap(XINPUT_GAMEPAD_DPAD_UP);
+            case Key::escape:
+                return tap(XINPUT_GAMEPAD_B);
+            case Key::space:
+            case Key::enter:
+                return tap(XINPUT_GAMEPAD_A);
+            default:
+                throw std::runtime_error("Unmapped test key");
+        }
+    };
+    if (controller) {
+        tap(XINPUT_GAMEPAD_A);
+        require(!t.started, "Held A on connection drew a card");
+        sample(XINPUT_GAMEPAD_A);
+        sample(XINPUT_GAMEPAD_A);
+        require(t.game.board().count(stock) == 23, "Held A should draw once");
+        pad.reset();
+        tap(XINPUT_GAMEPAD_Y);
+        require(t.game.board().count(stock) == 23, "Held Y on refocus restarted");
+        tap(XINPUT_GAMEPAD_Y);
+        require(!t.started && t.game.board().count(stock) == 24, "New deal");
+        sample(0, 3000);
+        require(t.focus.pile == stock, "Stick drift");
+        sample(0, 25000);
+        sample(0, 25000);
+        require(t.focus.pile == waste, "Stick repeat too soon");
+        now += std::chrono::milliseconds(400);
+        sample(0, 25000);
+        require(t.focus.pile == foundation, "Missing stick repeat");
+        sample(0);
+        press(Key::left);
+        press(Key::left);
+    }
     Board run;
     run.piles[tableau] = {{12}, {24}, {10}};
     t.game = Game(run);
-    t.key(Key::down);
-    t.key(Key::up);
+    press(Key::down);
+    press(Key::up);
     require(t.focus == Pick{tableau, 1}, "Focus exposed queen");
-    t.key(Key::escape);
+    press(Key::escape);
     require(t.stopped && t.hud.runtime.focused() == "resume", "Resume did not take focus");
-    t.key(Key::right);
-    t.key(Key::enter);
+    press(Key::right);
+    press(Key::enter);
     require(!t.stopped && t.focus == Pick{tableau, 1}, "Restore run focus");
-    t.key(Key::up);
-    t.key(Key::space);
-    t.key(Key::left);
-    t.key(Key::enter);
+    press(Key::up);
+    press(Key::space);
+    press(Key::left);
+    press(Key::enter);
     require(t.game.board().piles[end - 1] == run.piles[tableau], "Move king run to empty column");
-    t.act(app::Action::undo);
+    if (controller)
+        tap(XINPUT_GAMEPAD_X);
+    else
+        t.act(app::Action::undo);
     require(t.game.board() == run && t.focus == Pick{end - 1, 0}, "Undo to empty column");
-    t.key(Key::escape);
-    t.key(Key::escape);
+    press(Key::escape);
+    press(Key::escape);
     require(!t.stopped, "Cancel pause");
 
     t.game = Game(solvable());
     t.sync();
     auto play = [&](int pile) {
-        if (pile >= tableau && t.focus.pile < tableau) t.key(Key::down);
-        if (pile < tableau && t.focus.pile >= tableau) t.key(Key::up);
-        for (int n = 0; n < 7 && t.focus.pile != pile; ++n) t.key(Key::right);
+        if (pile >= tableau && t.focus.pile < tableau) press(Key::down);
+        if (pile < tableau && t.focus.pile >= tableau) press(Key::up);
+        for (int n = 0; n < 7 && t.focus.pile != pile; ++n) press(Key::right);
         require(t.focus.pile == pile, "Unreachable pile");
-        t.key(Key::enter);
+        press(Key::enter);
     };
     for (int i = 0; i < 52; ++i) {
         int from = tableau;
@@ -64,10 +124,10 @@ void keyboardTest() {
         }
         play(from);
         play(foundation + i / 13);
-        require(t.game.board().placed() == i + 1, "Keyboard move failed at " + std::to_string(i));
+        require(t.game.board().placed() == i + 1, "Navigation move failed at " + std::to_string(i));
     }
     require(t.game.board().won() && t.hud.runtime.focused() == "restart", "Victory focus");
-    t.key(Key::space);
+    press(Key::space);
     require(!t.started && t.game.board().count(stock) == 24 && t.focus.pile == stock, "Restart focus");
 }
 
@@ -187,7 +247,8 @@ void interactionTest() {
 int main() {
     try {
         interactionTest();
-        keyboardTest();
+        navigationTest(false);
+        navigationTest(true);
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';
         return 1;
