@@ -29,6 +29,12 @@ Use **Left** and **Right** to cycle through piles in the current row. **Down** f
 
 Press **Esc** to pause. **Enter**, **Space** or **Esc** resumes at the same card. On the victory screen these keys start a new deal.
 
+### Gamepad play
+
+Use the **D-pad** or **left stick** on an XInput controller to move the blue outline as with the arrow keys. Hold a direction to repeat. Press **A** to draw, select or play a card. Press **B** to pause.
+
+During play, **X** undoes one action and **Y** immediately starts a new deal, clearing undo history. In a dialog, **A** or **B** resumes play or starts a new deal after victory.
+
 ## Build on Windows
 
 Use CMake 3.25 or newer, Git, Visual Studio with Desktop development with C++, and a Vulkan 1.3 SDK with Slang (`slangc`). Set `VULKAN_SDK` to the installed SDK and put its Bin directory on PATH. The tested SDK was 1.4.350.0.

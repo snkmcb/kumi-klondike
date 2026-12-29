@@ -37,7 +37,7 @@ ctest --test-dir build/rules -C Release --output-on-failure
 
 ## Check interaction and rendering
 
-The Windows build registers two CTest cases. The rules suite exercises seeded deals and moves. The interaction suite mounts the actual HUD and plays through a known deal twice, once with synthetic pointer events and once with keyboard input. It requires the configured UI files and runs without a window or GPU device.
+The Windows build registers two CTest cases. The rules suite exercises seeded deals and moves. The interaction suite mounts the actual HUD and plays through a known deal three times using pointer events, keyboard input and simulated XInput samples. It requires the configured UI files and runs without a window or GPU device.
 
 ```powershell
 cmake --build build/win --config Release

@@ -82,14 +82,14 @@ bool Table::activate(Pick target) {
     }
     return true;
 }
-void Table::key(Key k) {
+void Table::key(Key k, CommandSource source) {
     using namespace klondike;
     bool confirm = k == Key::enter || k == Key::space;
     if (stopped || game.board().won()) {
         if (confirm)
-            hud.dispatch(Activate{}, CommandSource::keyboard);
+            hud.dispatch(Activate{}, source);
         else if (k == Key::escape)
-            hud.dispatch(Cancel{}, CommandSource::keyboard);
+            hud.dispatch(Cancel{}, source);
         act(hud.consume());
         return;
     }

@@ -28,7 +28,8 @@ if(KLONDIKE_APP)
     src/platform/windows/card_atlas.cpp
     src/platform/windows/screenshots.cpp
   )
-  target_link_libraries(klondike PRIVATE klondike_table kumihimo::vulkan user32 gdi32 imm32 gdiplus)
+  target_link_libraries(klondike PRIVATE klondike_table kumihimo::vulkan user32 gdi32 imm32 gdiplus xinput)
+  target_include_directories(klondike PRIVATE "${kumihimo_SOURCE_DIR}/examples/vulkan-menu")
   target_include_directories(klondike PRIVATE "${kumihimo_SOURCE_DIR}/examples/settings-starter")
   target_compile_definitions(klondike PRIVATE SHADER_DIR="${kumihimo_BINARY_DIR}/backends/vulkan/shaders")
 
@@ -53,6 +54,7 @@ if(BUILD_TESTING)
   if(KLONDIKE_APP)
     add_executable(interaction_tests tests/interaction.cpp)
     target_link_libraries(interaction_tests PRIVATE klondike_table)
+    target_include_directories(interaction_tests PRIVATE "${kumihimo_SOURCE_DIR}/examples/vulkan-menu")
     add_test(NAME interaction COMMAND interaction_tests)
   endif()
 endif()
