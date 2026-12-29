@@ -2,6 +2,8 @@
 
 The game owns the deal and move history. The table owns interaction and elapsed time. Kumihimo displays a projection of that state and emits commands.
 
+Keep authored UI portable. Views, styles, UI logic and UI effects should use Kumihimo types and logical values without naming platform or graphics API types. Hosts and game renderers may use native types and backend-specific shaders freely. When reviewing portability, check whether changing the backend would require editing the UI.
+
 | Location | Responsibility |
 | --- | --- |
 | [src/game/](../src/game/) | Cards, piles, dealing, legality, scoring and undo |
