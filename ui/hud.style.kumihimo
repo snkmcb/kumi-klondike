@@ -1,0 +1,31 @@
+token cream: color = #FFF5D6
+token mint: color = #ADE0CC
+
+style Bar {
+    width: 100%
+    padding: 0 32
+    justify: space_between
+    align: center
+    background: #09292B
+}
+
+style Title {
+    color: token(cream)
+    font_size: 22
+}
+
+style Stats {
+    color: token(mint)
+    font_size: 16
+}
+
+style Mode {
+    color: token(mint)
+}
+
+style Control {
+    padding: 10 18
+    corner_radius: 8
+    background: #1A4A4A
+    color: token(cream)
+}

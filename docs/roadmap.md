@@ -1,0 +1,19 @@
+# Roadmap
+
+The project uses a playable game to evaluate Kumihimo as a game UI runtime. Each phase should leave a reproducible test or an [integration finding](integration.md).
+
+| Phase | Status | Evidence or next acceptance check |
+| --- | --- | --- |
+| 0. Host integration | Working prototype | One Vulkan pass, game-owned sprites, HUD input routing, resize and simulated scale changes. Test physical monitor transitions separately. |
+| 1. Rules | Implemented | Seeded deals, legal and rejected moves, card conservation, score and undo |
+| 2. Board | Implemented | Click and drag interactions, shared geometry and highlighted destinations |
+| 3. HUD | Implemented | External views, two clocks, pause, victory and restart through the interaction test |
+| 4. Animation | Planned | Interrupt a move or flip with Undo and verify the final frame matches the board. Respect reduced motion. |
+| 5. Navigation | Planned | Complete a deal using only a keyboard or gamepad. Restore focus after dialogs close. |
+| 6. Guidance | Planned | Keep hints aligned with cards across resize and scale changes. |
+| 7. Customization | Planned | Exercise reusable controls with themes, settings and statistics. |
+| 8. Regression and performance | Planned | Record repeatable deals and input, inspect semantics and measure CPU and GPU frame costs. |
+
+## Upstream feedback
+
+For each issue, record the pinned revision, the intended interaction, a minimal reproduction and the host workaround. Identify what other consumers could reuse. Compare documentation, example and API changes before proposing an upstream change. Keep card rules and scoring in this repository.

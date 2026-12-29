@@ -1,0 +1,36 @@
+name: Bug report
+description: Report a problem with gameplay, the HUD, rendering or the build.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For suspected vulnerabilities, follow the [security policy](https://github.com/snkmcb/kumi-klondike/blob/main/SECURITY.md). This form is public.
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Include the starting position and input sequence, or the exact build command.
+      placeholder: |
+        1. Start a game.
+        2. Draw one card.
+        3. Click Pause.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+      description: Include a screenshot or short log if helpful. Remove private information first.
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Include the commit, OS and build configuration if known. For rendering issues, add the GPU, driver, window size and display scale.

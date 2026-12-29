@@ -1,0 +1,36 @@
+# Game UI integration notes
+
+Use the [upstream reporting workflow](../AGENTS.md#report-findings-to-kumihimo) for new findings. Keep the reproduction, workaround, report status and upstream link together.
+
+## Baseline
+
+The Windows build uses [Kumihimo 92d21c03](https://github.com/animu-sphere/kumihimo/tree/92d21c03b1abe41dca1fae2703c65d1da068ffef). The Win32 and Vulkan host in [main.cpp](../src/platform/windows/main.cpp) adapts the upstream Game UI window example under [Apache 2.0](../licenses/Kumihimo.txt). The build also includes the settings starter's Win32 glyph rasterizer. These example paths tie the host to a source checkout. A packaged host helper would simplify upgrades.
+
+## Composition
+
+[game.hpp](../src/game/game.hpp) contains the deck, rules, validation and undo snapshots. It has no UI or platform dependencies. [table.cpp](../src/presentation/table.cpp) converts input into moves. [hud.cpp](../src/ui/hud.cpp) projects score, elapsed time and dialog state into a [Kumihimo view](../ui/hud.kumihimo). The host updates game state after command dispatch returns. Game time stops during a pause while the UI runtime keeps advancing.
+
+The game owns sprite positions and hit testing. [card_atlas.cpp](../src/platform/windows/card_atlas.cpp) generates a single 2048-square BGRA atlas with GDI+ and installed Segoe UI fonts. The host binds it once as image 64, separate from the per-frame glyph pages. The first frame fence protects the upload buffer. The atlas stays bound across swapchain changes and is destroyed after the device becomes idle.
+
+The host emits board primitives and textured quads before the HUD commands in one draw list. Kumihimo's Vulkan backend handles batching and its Slang shaders draw both layers in the same render pass. This tests texture ownership and ordering while keeping the first renderer small. A separate game graphics pipeline and synchronization across engines remain untested.
+
+The same logical viewport drives card layout and HUD resizing. The minimum client area is 800 by 600 logical units. Long runs reduce card size to keep the exposed corners readable. Resizing cancels a board gesture.
+
+## Input finding for upstream documentation
+
+**Status** — Candidate for a documentation or example request. The host workaround is covered by the interaction test. Check existing upstream guidance and issues before filing.
+
+1. Mount a full-screen stack and column with `pointer_through` on both containers. Place a button in the header.
+2. Dispatch a pointer down in the transparent middle. When the runtime returns `claimed == false`, route the gesture to the game and deliver its release only to the game.
+3. Click the header button with the same pointer ID.
+
+In the interaction test, the first Pause click after drawing a card did not execute. Sending `PointerCancel` to the runtime when the board accepts the unclaimed press fixed the sequence. Win32 retains mouse capture across HUD boundaries and the game keeps the drag until release or cancellation. A modal blocks board input even when the pointer misses the dialog.
+
+An upstream example could document how to end an unclaimed sequence when the host takes exclusive control. The acceptance test is a world click followed by a working HUD click, plus a world drag over a HUD control without activating it. This finding concerns gesture ownership. No change to Kumihimo core has been established as necessary.
+
+## Evidence and limits
+
+- [Rules tests](../tests/rules.cpp) cover 100 seeded deals, card conservation, stock recycling, legal and illegal moves, automatic reveals, scoring and undo. The shuffle uses the standard library, so identical seeds across toolchains are not guaranteed.
+- [Interaction test](../tests/interaction.cpp) drives the real HUD runtime without a window. It covers transparent input, pause and resume, clock separation, undo, dragging over Pause, resize, all 52 foundation moves, a final score of 625 and a new game.
+- The Vulkan smoke test passed on an NVIDIA RTX A5000 with synchronization validation. The board and paused dialog were inspected at 960 by 640 and 1100 by 760. A simulated 1.25x scale change verified the logical width. Physical monitor transitions, other GPUs and sustained frame costs remain unverified.
+- Next steps include interruptible movement and flip animations, full keyboard and gamepad navigation, and testing HUD typography with a production text shaper. The current HUD uses placeholder shaping with Windows glyphs.

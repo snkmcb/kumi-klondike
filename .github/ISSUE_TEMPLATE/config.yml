@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Security reporting
+    url: https://github.com/snkmcb/kumi-klondike/blob/main/SECURITY.md
+    about: Find a private reporting channel before sharing vulnerability details.
+  - name: Game and development help
+    url: https://github.com/snkmcb/kumi-klondike/blob/main/SUPPORT.md
+    about: Find the rules, build instructions and HUD authoring guide.

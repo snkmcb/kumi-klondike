@@ -1,0 +1,62 @@
+import "hud.style.kumihimo"
+
+view Klondike {
+    input stats: string
+    input paused: bool
+    input won: bool
+    command game.new
+    command game.undo
+    command game.pause
+
+    Stack {
+        id: screen
+        pointer_through: true
+        width: 100%
+        height: 100%
+
+        Column {
+            pointer_through: true
+            width: 100%
+            height: 100%
+            justify: space_between
+
+            Row {
+                style: Bar
+                height: 70
+                Text { text: "KLONDIKE"  style: Title }
+                Text { text: stats  style: Stats }
+                Button { id: pause  label: "Pause"  style: Control  on activate: game.pause }
+            }
+
+            Row {
+                style: Bar
+                height: 68
+                Button { id: deal  label: "New Game"  style: Control  on activate: game.new }
+                Text { text: "DRAW 1"  style: Mode }
+                Button { id: undo  label: "Undo"  style: Control  on activate: game.undo }
+            }
+        }
+
+        if paused {
+            Dialog {
+                id: pauseMenu
+                title: "Paused"
+                open: true
+                on close: game.pause
+                Text { text: stats }
+                Button { id: resume  label: "Resume"  on activate: game.pause }
+            }
+        }
+
+        if won {
+            Dialog {
+                id: result
+                title: "You won!"
+                open: true
+                on close: game.new
+                Text { text: stats }
+                Button { id: restart  label: "New Game"  on activate: game.new }
+            }
+        }
+    }
+}

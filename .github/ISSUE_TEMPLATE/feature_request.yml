@@ -1,0 +1,22 @@
+name: Feature request
+description: Suggest a game improvement or a Kumihimo integration experiment.
+body:
+  - type: textarea
+    id: scenario
+    attributes:
+      label: Player or developer scenario
+      description: What are you trying to do, and what gets in the way?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior
+      description: Describe the change and how someone could verify it works.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives and related work
+      description: Mention any workarounds, related issues or useful Kumihimo APIs.

@@ -1,0 +1,30 @@
+# Architecture
+
+The game owns the deal and move history. The table owns interaction and elapsed time. Kumihimo displays a projection of that state and emits commands.
+
+| Location | Responsibility |
+| --- | --- |
+| [src/game/](../src/game/) | Cards, piles, dealing, legality, scoring and undo |
+| [src/presentation/](../src/presentation/) | Interaction, board geometry, hit testing, sprite ordering and atlas identifiers |
+| [src/ui/](../src/ui/) | Kumihimo runtime, view loading, signals, diagnostics and command dispatch |
+| [ui/](../ui/) | HUD, pause and result dialogs, colors and layout |
+| [src/platform/windows/](../src/platform/windows/) | Win32 events, timing, GDI+ card rasterization, Vulkan resources and presentation |
+| [tests/](../tests/) | Independent rules and interaction executables |
+| [cmake/](../cmake/) | Dependency configuration and formatting targets |
+| [licenses/](../licenses/) | Third-party license texts |
+
+## Build boundaries
+
+- `klondike_rules` is a header-only C++20 target. It owns no platform, rendering or UI types.
+- `klondike_table` links the rules and Kumihimo core. It produces a draw list with logical coordinates. The interaction test links this library directly.
+- `klondike` supplies the Windows host and Vulkan backend. It translates keyboard shortcuts to table actions, maps pointer coordinates to logical units and presents the draw list.
+
+## A move from press to frame
+
+1. The host captures the mouse and gives the table a normalized event. The HUD gets the first opportunity to claim a press.
+2. An unclaimed press starts a board gesture. The table cancels the UI pointer sequence and remembers the picked card. Selection and drag offsets stay outside the board state.
+3. On release, the game validates the move. A successful move saves one undo snapshot, moves the run and turns over any newly exposed card.
+4. The table updates HUD signals. The board renderer uses the same geometry for drawing and picking, then appends the HUD commands.
+5. The host submits changed frames to Vulkan. Resize invalidates the last presentation and updates both the logical viewport and swapchain.
+
+For resource lifetime and the pointer cancellation regression, see [Integration notes](integration.md).

@@ -1,0 +1,50 @@
+#include "ui/hud.hpp"
+#include "ui/diagnostics.hpp"
+#include <cstdio>
+#include <filesystem>
+#include <fstream>
+
+namespace app {
+using namespace kumihimo;
+namespace ui = kumihimo::authoring;
+
+static std::string readSource(std::string_view file) {
+    const auto path = std::filesystem::path(KLONDIKE_UI_DIR) / file;
+    std::ifstream source(path, std::ios::binary);
+    if (!source) throw std::runtime_error("Cannot open " + path.string());
+    return {std::istreambuf_iterator<char>(source), {}};
+}
+
+Hud::Hud(Size viewport) : runtime({.viewport = viewport, .text = &text}) {
+    bindAction("game.new", "New Game", Action::deal);
+    bindAction("game.undo", "Undo", Action::undo);
+    bindAction("game.pause", "Pause", Action::pause);
+    auto view = take(ui::Runtime::load_view(readSource("hud.kumihimo"), "hud.kumihimo",
+                                            [](std::string_view file) -> std::optional<std::string> {
+                                                if (file != "hud.style.kumihimo") return std::nullopt;
+                                                return readSource(file);
+                                            }));
+    take(runtime.mount(view));
+}
+
+void Hud::bindAction(std::string id, std::string label, Action action) {
+    take(runtime.command(std::move(ui::Command(id, label).run([this, action](ui::Change&) { pending = action; }))));
+}
+
+void Hud::update(int score, int seconds, bool stopped, bool finished) {
+    char label[96];
+    std::snprintf(label, sizeof label, "Score  %d      Time  %02d:%02d", score, seconds / 60, seconds % 60);
+    take(runtime.update([&](ui::Change& c) {
+        c.set(stats, std::string(label));
+        c.set(paused, stopped);
+        c.set(won, finished);
+    }));
+}
+
+bool Hud::dispatch(decltype(InputEvent::data) data) {
+    return take(runtime.dispatch(InputEvent{std::chrono::microseconds{++events}, data}, CommandSource::pointer))
+        .claimed;
+}
+
+Action Hud::consume() { return std::exchange(pending, Action::none); }
+}

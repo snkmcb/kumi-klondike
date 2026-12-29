@@ -1,0 +1,51 @@
+# Kumi Klondike
+
+A playable Draw 1 solitaire game for Windows and a reference application for [Kumihimo](https://github.com/animu-sphere/kumihimo). The game owns the cards, rules and input gestures. Kumihimo renders the HUD and dialogs on the same Vulkan device.
+
+[![Kumi Klondike with the five of hearts selected in gold and its legal destination, the six of spades, outlined in mint](docs/screenshots/gameplay.png)](docs/screenshots/gameplay.png)
+
+[View the pause screen](docs/screenshots/paused.png) · [Refresh the screenshots](docs/development.md#refresh-the-readme-screenshots)
+
+## Play
+
+Click the stock to draw one card. When the stock is empty, click it to turn the waste over. You can recycle the waste indefinitely.
+
+Drag a card or a face-up run, or click it and then click a destination. Gold marks the selection. Mint outlines show legal destinations.
+
+- Build tableau columns downward in alternating colors. Only kings or runs beginning with a king can fill an empty column. Exposed cards turn over automatically.
+- Build each foundation upward by suit from ace through king. You can move the top card back to the tableau. Place all 52 cards on the foundations to win. Random deals can be unwinnable.
+- Each card on a foundation is worth 10 points. Each revealed tableau card earns 5 points. Moving a card off a foundation removes its 10 points.
+- **Undo** or **Ctrl+Z** restores the previous board and score, including any automatic flip. Draws and recycling each count as one action.
+- **Pause** or **Esc** pauses play. Click **Resume** or press **Esc** to continue. Time runs from the first successful action to victory, excluding pauses and time minimized. Undo leaves the clock running.
+- **New Game** immediately replaces the current deal and clears undo history.
+
+## Build on Windows
+
+Use CMake 3.25 or newer, Git, Visual Studio with Desktop development with C++, and a Vulkan 1.3 SDK with Slang (`slangc`). Set `VULKAN_SDK` to the installed SDK and put its Bin directory on PATH. The tested SDK was 1.4.350.0.
+
+```powershell
+cmake -S . -B build/win -A x64
+cmake --build build/win --config Release
+ctest --test-dir build/win -C Release --output-on-failure
+.\build\win\Release\klondike.exe
+```
+
+CMake fetches the [pinned Kumihimo revision](cmake/Kumihimo.cmake). Keep the build tree in place while playing. The executable loads its UI files and compiled shaders from there.
+
+## Project guide
+
+| Guide | Contents |
+| --- | --- |
+| [Development](docs/development.md) | Local builds, formatting, tests and Vulkan captures |
+| [Architecture](docs/architecture.md) | Directory layout, dependencies and state ownership |
+| [HUD authoring](docs/hud.md) | View files, style changes, inputs and commands |
+| [Kumihimo integration](docs/integration.md) | GPU composition, pointer ownership and upstream findings |
+| [Roadmap](docs/roadmap.md) | Current scope and planned experiments |
+
+## Community
+
+See [Contributing](CONTRIBUTING.md) for the development workflow and [Support](SUPPORT.md) for questions and bug reports. Please follow the [Code of Conduct](CODE_OF_CONDUCT.md). For suspected vulnerabilities, use the [security reporting instructions](SECURITY.md).
+
+## License
+
+Kumi Klondike is licensed under the [Apache License, Version 2.0](LICENSE) (`Apache-2.0`). See [Third-party notices](THIRD_PARTY_NOTICES.md) for Kumihimo and the adapted Windows host.
