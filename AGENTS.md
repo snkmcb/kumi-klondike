@@ -4,6 +4,14 @@ This project has two goals. Build a game people enjoy playing, and use real game
 
 Write repository documentation and upstream reports in English. Follow the [architecture](docs/architecture.md) and run the relevant [development checks](docs/development.md).
 
+## Track planned work
+
+Follow the [development direction](docs/direction.md) and use the [roadmap](docs/roadmap.md) for long-term goals. Apply the [task lifecycle](docs/direction.md#task-lifecycle) to planned work.
+
+- Give each candidate a stable ID in the [backlog](docs/backlog.md). Move it to [current tasks](docs/current.md) when work starts. Keep each ID in one place and never reuse it.
+- Keep one primary task and explain any parallel work. Record progress, remaining steps and verification in the active entry. Return paused work to the backlog with the reason and remaining steps.
+- Check the [completion criteria](docs/direction.md#completion-criteria), preserve reusable findings in the [integration notes](docs/integration.md) and remove the completed entry. Use Git, pull requests and issues for history.
+
 ## Evaluate UI work
 
 1. Describe the intended player interaction. Try the existing Kumihimo API and check the relevant documentation and examples.

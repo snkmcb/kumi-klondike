@@ -1,6 +1,20 @@
 # Roadmap
 
-The project uses a playable game to evaluate Kumihimo as a game UI runtime. Each phase should leave a reproducible test or an [integration finding](integration.md).
+Use playable Klondike to evaluate Kumihimo as a game UI runtime. Each milestone should leave a reproducible test or an [integration finding](integration.md). See the [development direction](direction.md) for design and verification principles, the [backlog](backlog.md) for acceptance criteria and [current tasks](current.md) for work in progress.
+
+## Goals by priority
+
+| Priority | Goal | What success looks like |
+| --- | --- | --- |
+| P0 | Reliable regression checks | On every pull request and push, CI checks rules across toolchains, builds the Windows game and runs interaction tests. |
+| P0 | Independent Vulkan rendering | A small experiment demonstrates how a game renderer and HUD share a device with explicit synchronization and resource ownership. The shared path remains available for comparison. |
+| P1 | Readable, adaptable UI | Production text shaping, themes and scaling preserve layout, input alignment and focus. |
+| P1 | Windows play outside development | A standalone package launches outside the build tree. Physical controller and mixed-DPI checks establish what players can expect. |
+| P2 | Reusable UI patterns | Test notifications, contextual actions, localization and persistent preferences where they improve play. |
+| P2 | Comparable performance data | Fixed replays support comparisons across GPUs, resolutions and workloads. |
+| P3 | Additional game modes | Consider variants such as Draw 3 when they answer a concrete UI question. |
+
+## Playable baseline
 
 | Phase | Status | Evidence or next acceptance check |
 | --- | --- | --- |
@@ -13,7 +27,3 @@ The project uses a playable game to evaluate Kumihimo as a game UI runtime. Each
 | 6. Guidance | Implemented | Interaction tests compare hint outlines with card bounds after resize. The Vulkan smoke test retains a hint across a simulated 125% scale change. |
 | 7. Customization | Implemented for the current session | Switch felt colors with the pointer, keyboard or controller while paused. Interaction tests check the setting across deals and track wins and best times. |
 | 8. Regression and performance | Short and sustained replay implemented | [Replay a fixed deal and input sequence](development.md#replay-and-measure-a-frame), check HUD semantics over 121 cycles and compare mean, p95 and maximum CPU and GPU costs over 150 or 3,600 measured frames. |
-
-## Upstream feedback
-
-For each issue, record the pinned revision, the intended interaction, a minimal reproduction and the host workaround. Identify what other consumers could reuse. Compare documentation, example and API changes before proposing an upstream change. Keep card rules and scoring in this repository.

@@ -62,7 +62,9 @@ CMake fetches the [pinned Kumihimo revision](cmake/Kumihimo.cmake). Keep the bui
 | [Architecture](docs/architecture.md) | Directory layout, dependencies and state ownership |
 | [HUD authoring](docs/hud.md) | View files, style changes, inputs and commands |
 | [Kumihimo integration](docs/integration.md) | GPU composition, pointer ownership and upstream findings |
-| [Roadmap](docs/roadmap.md) | Current scope and planned experiments |
+| [Roadmap](docs/roadmap.md) | Playable baseline and long-term goals |
+| [Development direction](docs/direction.md) | Design principles, verification and task workflow |
+| [Current tasks](docs/current.md) and [backlog](docs/backlog.md) | Work in progress and upcoming experiments |
 
 ## Community
 
