@@ -28,9 +28,16 @@ In the interaction test, the first Pause click after drawing a card did not exec
 
 An upstream example could document how to end an unclaimed sequence when the host takes exclusive control. The acceptance test is a world click followed by a working HUD click, plus a world drag over a HUD control without activating it. This finding concerns gesture ownership. No change to Kumihimo core has been established as necessary.
 
+## Card motion
+
+Players can undo a move while the cards travel or while the exposed card turns over. The game commits the entire move immediately. The table keeps only the starting rectangles, destination, reveal location and animation time. It captures rectangles before the move because revealing a card can change column spacing. A new board press, pause or resize settles the cards before further interaction.
+
+Following the [Game UI example](https://github.com/animu-sphere/kumihimo/blob/92d21c03b1abe41dca1fae2703c65d1da068ffef/examples/game-ui/game/game.hpp), the host sets the preference with `Change::motion`. Windows supplies it through `SPI_GETCLIENTAREAANIMATION` at startup and on `WM_SETTINGCHANGE`. The table reads `Runtime::motion()` for its own sprites. Only full motion starts an animation. Switching to reduced motion also settles any active move. The existing API covers this use case.
+
 ## Evidence and limits
 
 - [Rules tests](../tests/rules.cpp) cover 100 seeded deals, card conservation, stock recycling, legal and illegal moves, automatic reveals, scoring and undo. The shuffle uses the standard library, so identical seeds across toolchains are not guaranteed.
 - [Interaction test](../tests/interaction.cpp) drives the real HUD runtime without a window. It covers transparent input, pause and resume, clock separation, undo, dragging over Pause, resize, all 52 foundation moves, a final score of 625 and a new game.
 - The Vulkan smoke test passed on an NVIDIA RTX A5000 with synchronization validation. The board and paused dialog were inspected at 960 by 640 and 1100 by 760. A simulated 1.25x scale change verified the logical width. Physical monitor transitions, other GPUs and sustained frame costs remain unverified.
-- Next steps include interruptible movement and flip animations, full keyboard and gamepad navigation, and testing HUD typography with a production text shaper. The current HUD uses placeholder shaping with Windows glyphs.
+- The interaction test compares card draw commands before a move and after Undo during travel and reveal. It also changes motion preferences during play. Live Windows settings changes remain unverified.
+- Next steps include full keyboard and gamepad navigation and testing HUD typography with a production text shaper. The current HUD uses placeholder shaping with Windows glyphs.
