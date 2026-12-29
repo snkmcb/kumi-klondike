@@ -57,6 +57,8 @@ void moves() {
         if (i != 0 && i != 24 && i != 10 && i != 12 && i != 25) b.piles[0].push_back({i});
     Game g(b);
     CHECK(!g.move({6, 1}, 8));
+    auto hint = suggest(b);
+    CHECK((hint.from == Pick{6, 1} && hint.to == 7));
     CHECK(!g.move({6, 1}, 9));
     CHECK(!g.move({6, 1}, 2));
     CHECK(!g.move({6, 2}, 7));
@@ -81,10 +83,28 @@ void moves() {
     CHECK(f.move({2, 0}, 6));
     CHECK(f.move({6, 1}, 3));
 }
+void hints() {
+    Board b;
+    b.piles[tableau] = {{12}};
+    CHECK(suggest(b).to == -1);
+    b.piles[stock] = {{0}};
+    CHECK(suggest(b).to == stock);
+    b.piles[stock].clear();
+    b.piles[waste] = {{4}};
+    CHECK(suggest(b).to == stock);
+    b.piles[waste].push_back({0});
+    CHECK(suggest(b).to == foundation);
+    for (unsigned seed = 0; seed < 100; ++seed) {
+        auto board = deal(seed);
+        auto hint = suggest(board);
+        CHECK(hint.to == stock || board.legal(hint.from, hint.to));
+    }
+}
 int main() {
     try {
         initial();
         moves();
+        hints();
     } catch (const std::exception& e) {
         std::cerr << e.what() << '\n';
         return 1;

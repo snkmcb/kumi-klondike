@@ -1,6 +1,7 @@
 #pragma once
 #include "game/game.hpp"
 #include "ui/hud.hpp"
+#include <optional>
 
 namespace app {
 struct Table {
@@ -11,6 +12,7 @@ struct Table {
     bool stopped = false, started = false;
     double elapsed = 0;
     Pick selected, held, focus;
+    std::optional<klondike::Hint> hint;
     kumihimo::Point press{}, cursor{};
     bool dragging = false, boardPress = false;
 
@@ -27,6 +29,7 @@ struct Table {
     kumihimo::UiDrawList frame() const;
 
 private:
+    void clearHint();
     struct Animation {
         static constexpr double travel = .18, reveal = .16;
         double age = 0;

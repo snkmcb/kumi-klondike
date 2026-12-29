@@ -752,6 +752,7 @@ struct App {
                     if (wparam == VK_ESCAPE) game.key(Key::escape);
                     if (wparam == VK_RETURN) game.key(Key::enter);
                     if (wparam == VK_SPACE) game.key(Key::space);
+                    if (wparam == 'H') game.act(Action::hint);
                 }
                 return 0;
             }
@@ -928,12 +929,14 @@ struct App {
         if (step == 4) capture_next = true;
         if (step == 5) {
             require(captures == 2 && game.stopped, "Missing paused capture");
+            game.key(Key::enter);
+            game.act(Action::hint);
             scale *= 1.25f;
             swapchain_stale = true;
         }
         if (step == 6) {
             require(game.size.width > 875 && game.size.width < 885, "Unexpected scaled layout");
-            game.key(Key::enter);
+            require(game.hint && game.hint->to >= 0, "Lost hint on scale change");
             require(!game.stopped && game.focus.pile == klondike::tableau, "Lost keyboard focus on resize");
         }
         if (step++ == 7) quit = true;

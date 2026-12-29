@@ -9,6 +9,7 @@ The game and interaction test mount the same view. [Hud](../src/ui/hud.cpp) reso
 | Name | Type | Source |
 | --- | --- | --- |
 | `stats` | string | Score and elapsed whole seconds formatted by the host |
+| `mode` | string | Draw mode or instructions for the current hint |
 | `paused` | bool | The table has suspended play |
 | `won` | bool | The foundations hold all 52 cards |
 
@@ -18,6 +19,7 @@ The game and interaction test mount the same view. [Hud](../src/ui/hud.cpp) reso
 | --- | --- | --- |
 | `game.pause` | Pause, Resume or closing the pause dialog | Toggle the pause state |
 | `game.undo` | Undo | Restore the previous board and score |
+| `game.hint` | Hint | Toggle the move preview and footer instructions |
 | `game.new` | New Game or closing the result dialog | Replace the deal and reset the clock |
 
 Each command records an action. The table consumes it after dispatch returns. Keep command IDs in sync with the registrations in C++.

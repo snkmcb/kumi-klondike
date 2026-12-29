@@ -18,6 +18,7 @@ static std::string readSource(std::string_view file) {
 Hud::Hud(Size viewport) : runtime({.viewport = viewport, .text = &text}) {
     bindAction("game.new", "New Game", Action::deal);
     bindAction("game.undo", "Undo", Action::undo);
+    bindAction("game.hint", "Hint", Action::hint);
     bindAction("game.pause", "Pause", Action::pause);
     auto view = take(ui::Runtime::load_view(readSource("hud.kumihimo"), "hud.kumihimo",
                                             [](std::string_view file) -> std::optional<std::string> {
@@ -29,6 +30,10 @@ Hud::Hud(Size viewport) : runtime({.viewport = viewport, .text = &text}) {
 
 void Hud::bindAction(std::string id, std::string label, Action action) {
     take(runtime.command(std::move(ui::Command(id, label).run([this, action](ui::Change&) { pending = action; }))));
+}
+
+void Hud::guidance(std::string message) {
+    take(runtime.update([&](ui::Change& c) { c.set(mode, std::move(message)); }));
 }
 
 void Hud::update(int score, int seconds, bool stopped, bool finished) {

@@ -55,7 +55,7 @@ UiDrawList Table::frame() const {
         out.emplace_back(DrawBorder{r, {t, t, t, t}, c, width() * .075f, true});
     };
     auto& b = game.board();
-    Pick active = dragging ? held : selected;
+    Pick active = hint ? hint->from : dragging ? held : selected;
     const Pick moving = animation.age < Animation::travel ? animation.destination : Pick{};
     auto card = [&](int p, int i, bool floating) {
         Rect r = area(p, i);
@@ -96,7 +96,7 @@ UiDrawList Table::frame() const {
         int n = dragging && held.pile == p ? held.index : b.count(p);
         if (moving.pile == p) n = moving.index;
         for (int i = p < tableau ? std::max(0, n - 1) : 0; i < n; ++i) card(p, i, false);
-        if (b.legal(active, p)) border(area(p, std::max(0, n - 1)), 3, {.52f, 1, .74f, 1});
+        if (hint ? hint->to == p : b.legal(active, p)) border(area(p, std::max(0, n - 1)), 3, {.52f, 1, .74f, 1});
     }
     if (dragging)
         for (int i = held.index; i < b.count(held.pile); ++i) card(held.pile, i, true);

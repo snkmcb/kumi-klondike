@@ -244,9 +244,58 @@ void interactionTest() {
     require(!t.game.board().won() && !t.started, "New game failed");
 }
 
+void hintTest() {
+    using namespace klondike;
+    app::Table t;
+    Board b;
+    b.piles[tableau] = {{0}, {24}, {10}};
+    b.hidden[tableau] = 1;
+    b.piles[tableau + 1] = {{12}};
+    t.game = Game(b);
+    t.sync();
+    Point button{790, 604};
+    t.point(PointerDown{mouse, button});
+    t.point(PointerUp{mouse, button});
+    require(t.hint && t.hint->from == Pick{tableau, 1} && t.hint->to == tableau + 1, "HUD hint");
+    auto check = [&] {
+        auto frame = t.frame();
+        auto outlined = [&](Rect rect, Color color) {
+            return std::any_of(frame.commands.begin(), frame.commands.end(), [&](const auto& cmd) {
+                auto border = std::get_if<DrawBorder>(&cmd);
+                return border && border->rect == rect && border->color == color;
+            });
+        };
+        require(outlined(t.area(tableau, 1), {1, .72f, .21f, 1}) && outlined(t.area(tableau, 2), {1, .72f, .21f, 1}) &&
+                    outlined(t.area(tableau + 1), {.52f, 1, .74f, 1}),
+                "Hint lost alignment");
+    };
+    check();
+    t.screen({1100, 760});
+    check();
+    t.screen({880, 608});
+    check();
+    require(!t.started && t.selected == Pick{} && t.game.board() == b && !t.game.undo(), "Hint changed play");
+    t.act(app::Action::hint);
+    require(!t.hint, "Hint toggle");
+    app::Gamepad pad;
+    XINPUT_GAMEPAD sample{};
+    pad.update(t, sample, {});
+    sample.wButtons = XINPUT_GAMEPAD_RIGHT_SHOULDER;
+    pad.update(t, sample, std::chrono::milliseconds(10));
+    check();
+    t.key(Key::escape);
+    t.act(app::Action::hint);
+    require(!t.hint && t.stopped, "Hint during pause");
+    t.key(Key::escape);
+    t.act(app::Action::hint);
+    t.key(Key::enter);
+    require(!t.hint, "Hint after activation");
+}
+
 int main() {
     try {
         interactionTest();
+        hintTest();
         navigationTest(false);
         navigationTest(true);
     } catch (const std::exception& error) {

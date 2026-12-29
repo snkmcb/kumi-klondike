@@ -52,8 +52,28 @@ void Table::screen(Size s) {
     size = s;
     take(hud.runtime.resize(s));
 }
+void Table::clearHint() {
+    if (!hint) return;
+    hint.reset();
+    hud.guidance("DRAW 1");
+}
 void Table::act(Action a) {
     if (a == Action::none) return;
+    if (a == Action::hint) {
+        if (stopped || game.board().won() || boardPress) return;
+        if (hint) return clearHint();
+        animation = {};
+        selected = {};
+        hint = klondike::suggest(game.board());
+        if (hint->to < 0)
+            hud.guidance("No hint available");
+        else if (hint->to == klondike::stock)
+            hud.guidance(game.board().count(klondike::stock) ? "Draw a card" : "Recycle the waste");
+        else
+            hud.guidance("Move gold to mint");
+        return;
+    }
+    clearHint();
     animation = {};
     cancel();
     if (a == Action::deal) {
@@ -98,6 +118,7 @@ void Table::key(Key k, CommandSource source) {
     if (focus.pile < 0) focus = top(stock);
     int p = focus.pile;
     if (confirm) {
+        clearHint();
         animation = {};
         if (activate(focus)) {
             selected = {};
@@ -139,6 +160,7 @@ void Table::point(decltype(InputEvent::data) data) {
     }
     if (auto d = std::get_if<PointerDown>(&data)) {
         // A new gesture always picks against the committed board.
+        clearHint();
         focus = {};
         animation = {};
         press = cursor = d->position;

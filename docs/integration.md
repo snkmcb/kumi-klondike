@@ -16,6 +16,8 @@ The host emits board primitives and textured quads before the HUD commands in on
 
 The same logical viewport drives card layout and HUD resizing. The minimum client area is 800 by 600 logical units. Long runs reduce card size to keep the exposed corners readable. Resizing cancels a board gesture.
 
+The Hint command on Kumihimo 92d21c03 uses a string signal for the footer and game-owned outlines for the preview. The table stores pile and card indices so each frame uses the current card bounds. Grouping Hint and Undo in a nested row keeps both click targets fixed when the footer text changes width. The interaction test checks the outlines at 960 × 640, 1100 × 760 and 880 × 608 logical units. Existing commands and layout controls covered this interaction without an upstream change.
+
 ## Keyboard focus across dialogs
 
 On Kumihimo 92d21c03, the board cards are sprites without runtime node IDs. The table keeps the focused pile and card index while a dialog is open and draws the focus outline from current geometry after resume. This also works across a resize. A new deal resets keyboard focus to the stock.
