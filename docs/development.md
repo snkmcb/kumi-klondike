@@ -107,7 +107,7 @@ The target compares both PPM pairs byte for byte under `build/win/composition/{s
 
 ## Replay and measure a frame
 
-Run `.\build\win\Release\klondike.exe --benchmark` from the repository root with a desktop session and a graphics queue that supports Vulkan timestamps. Leave the window at 960 × 640. The host uses 100% scale, full motion and a fixed 1/60 second step. It skips validation and forces a submission even when the picture stays the same.
+Run `.\build\win\Release\klondike.exe --benchmark` from the repository root with a desktop session and a graphics queue that supports Vulkan timestamps. Leave the window at its initial size (960 × 640 by default). The host uses 100% scale, full motion and a fixed 1/60 second step. It skips validation and forces a submission even when the picture stays the same.
 
 The [input script](../src/platform/windows/benchmark.hpp) starts with seed 42. Each 30-frame cycle draws a card, requests a hint, pauses, resumes and undoes the draw. The interaction test runs the same sequence without a GPU and checks modal focus, command availability and board restoration. Use the same C++ standard library for comparisons because `std::shuffle` can produce different deals across implementations.
 
@@ -127,6 +127,47 @@ The longer run covers 60 seconds of simulated input. Wall time depends on presen
 | GPU | Vulkan timestamps from the start of the upload command buffer through the end of the board and HUD pass, including any queue wait for the image |
 
 CPU values are wall times and exclude explicit fence waits, image acquisition and presentation. The benchmark waits for each frame to finish before reusing its queries. Compare runs on the same device and build configuration. The intervals can overlap, so adding them will not predict gameplay FPS.
+
+### Compare replay workloads
+
+Either run length accepts the following options after the mode. Combine them to reproduce the [resolution and felt comparison](integration.md#resolution-and-felt-comparison).
+
+| Option | Effect |
+| --- | --- |
+| `--1080p` | Request a 1920 × 1080 client area. The run fails if the swapchain does not match. |
+| `--independent` | Draw the felt with the host pipeline. Cards and HUD still use the shared renderer. |
+| `--trace` | Print CSV rows between the device line and the three summary lines after the last frame. |
+
+Run each combination twice, reversing the order on the second pass. Keep tracing consistent because it adds three clock reads inside the recording interval.
+
+```powershell
+$game = '.\build\win\Release\klondike.exe'
+foreach ($pass in 1, 2) {
+    $order = if ($pass -eq 1) { 0..3 } else { 3..0 }
+    foreach ($case in $order) {
+        $options = @('--benchmark-long', '--trace')
+        if ($case -ge 2) { $options += '--1080p' }
+        if ($case % 2) { $options += '--independent' }
+        $log = & $game @options
+        if ($LASTEXITCODE) { throw "Replay failed on pass $pass, case $case" }
+        $log | Set-Content "build/replay-$pass-$case.log"
+        $log[-3..-1]
+        $log -match '^(frame|[0-9]+),' | ConvertFrom-Csv |
+            Sort-Object { [double]$_.record_and_submit_ms } -Descending | Select-Object -First 1
+    }
+}
+```
+
+Frame numbers start at 30 after warm-up. Phase is the zero-based frame within a cycle. Draw, hint, pause, resume and undo occur at phases 0, 12, 16, 24 and 27.
+
+The four CPU intervals below sum to `record_and_submit_ms` on each row, subject to rounding. All include time the thread spent descheduled. Compare values on the same frame before attributing a peak to one interval.
+
+| Column | CPU work |
+| --- | --- |
+| `prepare_ms` | Reset and begin command buffers, set up timestamps and prepare the glyph atlas |
+| `upload_ms` | Allocate, fill and bind glyph pages and record transfer commands |
+| `draw_ms` | Record the felt, cards and HUD, finish command buffers and reset the fence |
+| `submit_ms` | Call and check `vkQueueSubmit` |
 
 ## Refresh the README screenshots
 

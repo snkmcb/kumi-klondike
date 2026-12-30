@@ -2,6 +2,7 @@
 #include "presentation/table.hpp"
 #include <algorithm>
 #include <numeric>
+#include <ostream>
 #include <vector>
 
 namespace app::benchmark {
@@ -9,6 +10,20 @@ constexpr unsigned seed = 42;
 constexpr unsigned cycle = 30;
 constexpr unsigned frames = cycle * 6;
 constexpr unsigned longFrames = cycle * 121;
+
+struct Recording {
+    double prepare, upload, draw, submit;
+};
+
+inline void writeTrace(std::ostream& out, const std::vector<double>& table, const std::vector<double>& record,
+                       const std::vector<double>& gpu, const std::vector<Recording>& details) {
+    out << "frame,phase,table_ms,record_and_submit_ms,prepare_ms,upload_ms,draw_ms,submit_ms,gpu_ms\n";
+    for (size_t i = 0; i < details.size(); ++i) {
+        const auto& cpu = details[i];
+        out << i + cycle << ',' << i % cycle << ',' << table.at(i) << ',' << record.at(i) << ',' << cpu.prepare << ','
+            << cpu.upload << ',' << cpu.draw << ',' << cpu.submit << ',' << gpu.at(i) << '\n';
+    }
+}
 
 struct Summary {
     double mean, p95, peak;

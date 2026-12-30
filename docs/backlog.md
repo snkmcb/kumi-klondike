@@ -10,10 +10,6 @@ Paused because the [USB DualSense](integration.md#usb-dualsense-experiment) expo
 
 ## P2
 
-### KL-008 — Broader performance measurements
-
-Compare the fixed replay across available GPUs, resolutions and workloads. Record environments and limitations, and isolate the causes of frame time peaks where the evidence permits.
-
 ### KL-009 — Toast notifications
 
 Give players temporary feedback without intercepting input. Verify display duration, clock behavior, stacking with dialogs, input pass-through and reduced motion.

@@ -135,6 +135,29 @@ One [long benchmark](development.md#replay-and-measure-a-frame) on an NVIDIA RTX
 
 The CPU recording interval includes queue submission. Its peak exceeded 24 ms, but the aggregate measurements cannot isolate the cause. The GPU interval includes any wait for the swapchain image. Treat these values as a single observation. Repeat on the same system and trace individual frames before attributing spikes to the runtime.
 
+### Resolution and felt comparison
+
+The [replay comparison](development.md#compare-replay-workloads) used Windows build 26300, Ryzen 9 7950X, NVIDIA RTX A5000 driver 597.16, MSVC 19.51 x64 Release and Kumihimo v0.12.2 (`321a7ccb`). Each pass used seed 42, full motion, 100% scale, 30 warm-up frames and 3,600 measured frames per configuration. Pass 2 reversed the order. Each cell gives **mean / p95 / maximum** in milliseconds.
+
+| Viewport | Felt | Pass | CPU table | CPU record and submit | GPU |
+| --- | --- | ---: | --- | --- | --- |
+| 960 × 640 | Shared | 1 | 0.080 / 0.535 / 0.991 | 0.806 / 1.032 / 22.556 | 1.153 / 2.476 / 3.406 |
+| 960 × 640 | Shared | 2 | 0.078 / 0.522 / 1.135 | 0.782 / 0.952 / 20.675 | 1.116 / 2.459 / 5.695 |
+| 960 × 640 | Independent | 1 | 0.077 / 0.490 / 1.084 | 0.801 / 1.103 / 21.865 | 1.150 / 2.509 / 4.416 |
+| 960 × 640 | Independent | 2 | 0.077 / 0.490 / 0.980 | 0.808 / 0.994 / 22.767 | 1.050 / 2.364 / 3.843 |
+| 1920 × 1080 | Shared | 1 | 0.082 / 0.553 / 2.999 | 0.786 / 1.026 / 21.803 | 1.615 / 3.013 / 8.084 |
+| 1920 × 1080 | Shared | 2 | 0.077 / 0.534 / 0.914 | 0.766 / 0.917 / 26.128 | 1.592 / 3.032 / 7.646 |
+| 1920 × 1080 | Independent | 1 | 0.076 / 0.505 / 1.591 | 0.779 / 0.923 / 22.726 | 1.476 / 2.918 / 7.404 |
+| 1920 × 1080 | Independent | 2 | 0.078 / 0.529 / 4.582 | 0.767 / 0.929 / 19.432 | 1.488 / 2.860 / 9.838 |
+
+GPU mean and p95 rose at 1080p on both paths. The independent pass had a lower GPU mean in both 1080p runs. Two observations per configuration on one GPU cannot establish a general performance advantage. The GPU interval includes presentation-related waits. Other GPUs remain unverified.
+
+All eight CPU table maxima occurred when opening Pause (phase 16). The recording peaks followed a different pattern. Across 28,800 frames, 137 recording intervals exceeded 10 ms, often separated by 180–183 frames. Queue submission took less than 0.160 ms on every one of those frames. The initial trace split out only submission. Frame order, phase and all three summaries were checked against the traces.
+
+A follow-up shared run at 960 × 640 used the additional preparation, upload and draw timers now in `--trace`. The [host glyph upload loop](../src/platform/windows/main.cpp) accounted for the largest share of all 16 recording intervals above 10 ms. At frame 2189, preparation took 0.063 ms, upload 19.597 ms, drawing 1.174 ms and submission 0.037 ms. The GPU interval was 0.717 ms.
+
+Upload here measures CPU time allocating staging and image memory, expanding coverage, recording copies and binding pages. The trace cannot distinguish these operations or thread scheduling. Profile those calls individually before changing page reuse or filing a Kumihimo issue. No runtime defect was established.
+
 ## Evidence and limits
 
 - [Rules tests](../tests/rules.cpp) cover 100 seeded deals, card conservation, stock recycling, legal and illegal moves, automatic reveals, scoring and undo. The shuffle uses the standard library, so identical seeds across toolchains are not guaranteed.
