@@ -21,6 +21,8 @@ Hud::Hud(Size viewport, TextShaper* shaper) : runtime({.viewport = viewport, .te
     bindAction("game.new", "New Game", Action::deal);
     bindAction("game.undo", "Undo", Action::undo);
     bindAction("game.hint", "Hint", Action::hint);
+    bindAction("game.step", "Step", Action::step);
+    bindAction("game.autoplay", "Auto", Action::autoplay);
     bindAction("game.pause", "Pause", Action::pause);
     // Only the table can hit-test sprites. Ignore automatic open requests from the screen anchor.
     bindAction("card.open", "Card actions", Action::none);
@@ -86,10 +88,11 @@ void Hud::records(int wins, int bestSeconds) {
         [&](ui::Change& c) { c.set(record, wins ? std::string(label) : std::string{"Wins  0      Best  --:--"}); }));
 }
 
-void Hud::update(int score, int seconds, bool stopped, bool finished) {
+void Hud::update(int score, int seconds, bool stopped, bool finished, bool automatic) {
     char label[96];
     std::snprintf(label, sizeof label, "Score  %d      Time  %02d:%02d", score, seconds / 60, seconds % 60);
     take(runtime.update([&](ui::Change& c) {
+        c.set(autoLabel, std::string{automatic ? "Stop" : "Auto"});
         c.set(stats, std::string(label));
         c.set(paused, stopped);
         c.set(won, finished);

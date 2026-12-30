@@ -884,6 +884,7 @@ struct App {
         switch (msg) {
             case WM_KILLFOCUS:
                 controller.reset();
+                game.stopAuto();
                 if (!scripted()) game.hud.closeMenu();
                 break;
             case WM_SETTINGCHANGE:
@@ -937,6 +938,8 @@ struct App {
                     if (wparam == VK_ESCAPE) game.key(Key::escape);
                     if (wparam == VK_RETURN) game.key(Key::enter);
                     if (wparam == VK_SPACE) game.key(Key::space);
+                    if (!dragging && wparam == 'S') game.act(Action::step);
+                    if (!dragging && wparam == 'A') game.act(Action::autoplay);
                     if (wparam == 'H') game.act(Action::hint);
                 }
                 return 0;

@@ -2,7 +2,7 @@
 #include <kumihimo/ui/runtime.hpp>
 
 namespace app {
-enum class Action { none, deal, undo, pause, hint, selectCard, toFoundation, dismiss };
+enum class Action { none, deal, undo, pause, hint, step, autoplay, selectCard, toFoundation, dismiss };
 
 struct Appearance {
     bool blue = false, night = false, large = false;
@@ -21,7 +21,7 @@ struct Hud {
     void restoreAppearance(Appearance settings);
     void records(int wins, int bestSeconds);
     bool midnight() const { return blueFelt.read(); }
-    void update(int score, int seconds, bool stopped, bool finished);
+    void update(int score, int seconds, bool stopped, bool finished, bool automatic = false);
     bool dispatch(decltype(kumihimo::InputEvent::data) data,
                   kumihimo::CommandSource source = kumihimo::CommandSource::pointer);
     bool menuOpen() const { return menu.read(); }
@@ -38,6 +38,7 @@ private:
     kumihimo::Signal<std::string> stats = runtime.state("stats", std::string{});
     kumihimo::Signal<std::string> pauseLabel = runtime.state("pause_label", std::string{"Pause"});
     kumihimo::Signal<std::string> resumeLabel = runtime.state("resume_label", std::string{"Resume"});
+    kumihimo::Signal<std::string> autoLabel = runtime.state("auto_label", std::string{"Auto"});
     kumihimo::Signal<std::string> mode = runtime.state("mode", std::string{"DRAW 1"});
     kumihimo::Signal<std::string> notice = runtime.state("notice", std::string{});
     double noticeUntil = 0;

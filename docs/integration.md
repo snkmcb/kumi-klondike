@@ -2,6 +2,12 @@
 
 Use the [upstream reporting workflow](../AGENTS.md#report-findings-to-kumihimo) for new findings. Keep the reproduction, workaround, report status and upstream link together.
 
+## Holding Stop during timed play
+
+With Kumihimo v0.12.3 (`2a354a5`), a button claims the pointer press and activates on release. A host that advances its simulation until the command arrives can therefore take extra turns while a player holds Stop. The table suspends automatic steps on a claimed press and resolves the command on release. An unclaimed board press ends automatic play immediately. The HUD projects the timer state through a single button label.
+
+The interaction test holds Stop for two simulated seconds at 800 × 600 with Large HUD, checks the board and verifies the semantic name returns to Auto. This uses the documented dispatch boundary and needs no upstream change.
+
 ## Windows package relocation
 
 The original host embedded absolute build paths. Moving the executable could silently load the developer's HUD and shaders while the build tree existed. The Windows host now resolves both asset directories from the executable path. Kumihimo v0.12.0 accepts the same view sources and shader bytes without changes. This was a host packaging issue and needs no upstream report.

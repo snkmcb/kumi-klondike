@@ -54,7 +54,14 @@ struct Board {
     }
 };
 inline Hint suggest(const Board& b) {
-    // Prefer revealing a card, then building foundations, playing waste or freeing a column.
+    // Once both opposite suits are high enough, this card is no longer needed as a landing spot.
+    auto safe = [&](Card c) {
+        if (c.rank() <= 2) return true;
+        int ready = 0;
+        for (int p = foundation; p < tableau; ++p)
+            if (b.count(p) >= c.rank() - 1 && b.piles[p].back().red() != c.red()) ++ready;
+        return ready == 2;
+    };
     Hint best;
     int priority = 0;
     for (int p = waste; p < end; ++p) {
@@ -65,13 +72,13 @@ inline Hint suggest(const Board& b) {
                 if (!b.legal(from, to)) continue;
                 int rank = 0;
                 if (p >= tableau && i > 0 && i == b.hidden[p])
-                    rank = 4;
+                    rank = 6;
                 else if (to < tableau)
-                    rank = 3;
+                    rank = safe(b.piles[p][i]) ? 5 : 1;
                 else if (p == waste)
-                    rank = 2;
+                    rank = b.count(to) ? 3 : 4;
                 else if (i == 0 && b.count(to))
-                    rank = 1;
+                    rank = 2; // Consolidate columns, never shuttle a king between empty spaces.
                 if (rank > priority) {
                     priority = rank;
                     best = {from, to};
@@ -102,6 +109,21 @@ class Game {
 public:
     explicit Game(Board initial) : b(std::move(initial)) {}
     const Board& board() const { return b; }
+    Hint recommendation() const {
+        auto next = suggest(b);
+        if (next.to != stock) return next;
+        // Only draws and recycles change stock size. Stop before revisiting a stock
+        // position since the last move. Undo automatically restores the search boundary.
+        int current = b.count(stock);
+        const int target = current ? current - 1 : b.count(waste);
+        for (auto it = history.rbegin(); it != history.rend(); ++it) {
+            int previous = it->count(stock);
+            if (previous == current) break;
+            if (previous == target) return {};
+            current = previous;
+        }
+        return next;
+    }
     bool draw() {
         auto& deck = b.piles[stock];
         auto& out = b.piles[waste];
