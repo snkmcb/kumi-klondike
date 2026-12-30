@@ -6,7 +6,9 @@
 namespace app {
 using namespace kumihimo;
 Table::Table() { sync(); }
-void Table::sync() { hud.update(game.board().score(), int(elapsed), stopped, game.board().won()); }
+void Table::sync() {
+    hud.update(game.board().score(), int(elapsed), stopped, game.board().won(), autoDelay.has_value());
+}
 void Table::advance(double delta) {
     hud.advance(delta);
     if (!animation.origins.empty()) {
@@ -18,6 +20,29 @@ void Table::advance(double delta) {
         elapsed += delta;
         if (prev != int(elapsed)) sync();
     }
+    if (autoDelay && !hudPress && (*autoDelay -= delta) <= 0) playStep();
+}
+void Table::stopAuto() {
+    if (!autoDelay) return;
+    autoDelay.reset();
+    sync();
+}
+void Table::playStep() {
+    auto next = game.recommendation();
+    if (next.to < 0) {
+        stopAuto();
+        hud.notify("No hint available");
+        return;
+    }
+    if (next.to == klondike::stock)
+        activate({klondike::stock, 0});
+    else
+        move(next.from, next.to, {});
+    started = true;
+    if (focus.pile >= 0) focus = top(focus.pile);
+    if (game.board().won()) autoDelay.reset();
+    if (autoDelay) autoDelay = .55;
+    sync();
 }
 void Table::setMotion(Motion motion) {
     if (motion == hud.runtime.motion()) return;
@@ -77,6 +102,7 @@ void Table::positionMenu() {
     hud.cardMenu({o.x + s.width, o.y}, foundationForFocus() >= 0);
 }
 void Table::context(std::optional<Point> at) {
+    stopAuto();
     if (boardPress || stopped || game.board().won()) return;
     if (hud.menuOpen()) return hud.closeMenu();
     auto target = at ? hit(*at) : focus;
@@ -88,6 +114,10 @@ void Table::context(std::optional<Point> at) {
 }
 void Table::act(Action a) {
     if (a == Action::none) return;
+    if (autoDelay) {
+        stopAuto();
+        if (a == Action::autoplay) return;
+    }
     if (a == Action::dismiss || a == Action::selectCard || a == Action::toFoundation) {
         if (!hud.menuOpen()) return;
         hud.closeMenu();
@@ -101,12 +131,21 @@ void Table::act(Action a) {
         return;
     }
     if (hud.menuOpen()) return;
+    if (a == Action::step || a == Action::autoplay) {
+        if (stopped || game.board().won() || boardPress || hudPress) return;
+        clearHint();
+        hud.clearNotice();
+        selected = {};
+        animation = {};
+        if (a == Action::autoplay) autoDelay = 0;
+        return playStep();
+    }
     if (a == Action::hint) {
         if (stopped || game.board().won() || boardPress) return;
         if (hint) return clearHint();
         animation = {};
         selected = {};
-        hint = klondike::suggest(game.board());
+        hint = game.recommendation();
         if (hint->to < 0)
             hud.guidance("No hint available");
         else if (hint->to == klondike::stock)
@@ -151,6 +190,7 @@ bool Table::activate(Pick target) {
 }
 void Table::key(Key k, CommandSource source) {
     using namespace klondike;
+    stopAuto();
     bool confirm = k == Key::enter || k == Key::space;
     if (hud.menuOpen() || stopped || game.board().won()) {
         if (confirm)
@@ -204,13 +244,21 @@ void Table::point(decltype(InputEvent::data) data) {
     if (!boardPress) {
         const bool menu = hud.menuOpen();
         bool claimed = hud.dispatch(data);
-        if (auto action = hud.consume(); action != Action::none) {
+        // Freeze the timer while a HUD press awaits activation, including a held Stop.
+        if (std::holds_alternative<PointerDown>(data)) hudPress = claimed;
+        auto action = hud.consume();
+        if (std::holds_alternative<PointerUp>(data) || std::holds_alternative<PointerCancel>(data)) {
+            if (hudPress && action == Action::none) stopAuto();
+            hudPress = false;
+        }
+        if (action != Action::none) {
             act(action);
             return;
         }
         if (menu || claimed || stopped || game.board().won()) return;
     }
     if (auto d = std::get_if<PointerDown>(&data)) {
+        stopAuto();
         // A new gesture always picks against the committed board.
         clearHint();
         focus = {};

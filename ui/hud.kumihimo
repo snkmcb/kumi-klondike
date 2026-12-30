@@ -4,6 +4,7 @@ view Klondike {
     input stats: string
     input pause_label: string
     input resume_label: string
+    input auto_label: string
     input mode: string
     input notice: string
     input paused: bool
@@ -15,6 +16,8 @@ view Klondike {
     command game.new
     command game.undo
     command game.hint
+    command game.step
+    command game.autoplay
     command game.pause
     input card_open: bool
     input card_at: data
@@ -60,8 +63,10 @@ view Klondike {
                     }
                 }
                 Row {
-                    gap: 16
+                    gap: 10
                     Button { id: hint  label: "Hint"  style: Control  on activate: game.hint }
+                    Button { id: step  label: "Step"  style: Control  on activate: game.step }
+                    Button { id: autoplay  label: auto_label  style: Control  on activate: game.autoplay }
                     Button { id: undo  label: "Undo"  style: Control  on activate: game.undo }
                 }
             }

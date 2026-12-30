@@ -19,6 +19,7 @@ struct Table {
 
     Table();
     void sync();
+    void stopAuto();
     void advance(double delta);
     void setMotion(kumihimo::Motion motion);
     void cancel();
@@ -33,6 +34,9 @@ struct Table {
     kumihimo::UiDrawList frame(Felt felt = Felt::included) const;
 
 private:
+    std::optional<double> autoDelay;
+    bool hudPress = false;
+    void playStep();
     void clearHint();
     int foundationForFocus() const;
     void positionMenu();

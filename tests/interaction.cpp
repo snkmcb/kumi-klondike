@@ -488,6 +488,83 @@ void interactionTest() {
     require(t.wins == 3 && t.bestSeconds == first - 1, "Faster win did not update best time");
 }
 
+void autoTest() {
+    using namespace klondike;
+    using app::Action;
+    app::Table t;
+    t.screen({800, 600});
+    t.hud.restoreAppearance({true, true, true});
+    auto center = [&](std::string_view id) {
+        for (auto& node : t.hud.runtime.inspection().elements)
+            if (node.id == id && node.geometry) {
+                auto [o, s] = node.geometry->border_box;
+                require(o.x >= 0 && o.x + s.width <= t.size.width, "Control outside viewport");
+                return Point{o.x + s.width / 2, o.y + s.height / 2};
+            }
+        throw std::runtime_error("Missing play button");
+    };
+    auto click = [&](std::string_view id) {
+        auto at = center(id);
+        t.point(PointerDown{mouse, at});
+        t.point(PointerUp{mouse, at});
+    };
+    auto label = [&] { return app::take(t.hud.runtime.semantic("autoplay")).name; };
+    auto initial = solvable();
+    t.game = Game(initial);
+    t.sync();
+    click("hint");
+    Game expected(initial);
+    require(t.hint && expected.move(t.hint->from, t.hint->to), "Missing playable preview");
+    click("step");
+    t.advance(2);
+    require(!t.hint && t.started && t.game.board() == expected.board(), "Step must play only the preview");
+    click("undo");
+    require(t.game.board() == initial, "Step undo");
+    click("autoplay");
+    t.advance(.3);
+    require(label() == "Stop" && t.game.board() == expected.board(), "Auto first move");
+    auto stop = center("autoplay");
+    t.point(PointerDown{mouse, stop});
+    t.advance(2);
+    t.point(PointerUp{mouse, stop});
+    t.advance(2);
+    require(label() == "Auto" && t.game.board() == expected.board(), "Held Stop advanced play");
+    click("autoplay");
+    t.key(Key::right);
+    t.advance(1);
+    t.act(Action::undo);
+    require(t.game.board() == expected.board(), "Navigation must interrupt Auto");
+    t.act(Action::autoplay);
+    t.point(PointerDown{mouse, t.area(stock).origin});
+    require(label() == "Auto", "Board takeover");
+    t.point(PointerCancel{mouse});
+    t.act(Action::autoplay);
+    t.key(Key::escape);
+    t.act(Action::step);
+    t.key(Key::escape);
+    require(label() == "Auto", "Pause must stop Auto");
+
+    Board stuck;
+    stuck.piles[stock] = {{7}, {5}};
+    t.game = Game(stuck);
+    t.act(Action::autoplay);
+    t.advance(3);
+    t.advance(3);
+    require(label() == "Auto" && !t.game.board().count(stock) && t.game.recommendation().to < 0, "Stock loop");
+    require(app::take(t.hud.runtime.semantic("feedback")).name == "No hint available", "Missing stop reason");
+    // Finish the known deal from the point where only the stock remains.
+    t.game = Game(initial);
+    for (int p = tableau; p < end; ++p)
+        while (t.game.board().count(p)) {
+            int suit = t.game.board().piles[p].back().suit();
+            require(t.game.move({p, t.game.board().count(p) - 1}, foundation + suit), "Endgame setup");
+        }
+    t.setMotion(Motion::reduced);
+    t.act(Action::autoplay);
+    for (int i = 0; i < 300 && label() == "Stop"; ++i) t.advance(.6);
+    require(t.game.board().won() && t.wins == 1 && label() == "Auto", "Auto victory");
+}
+
 void hintTest() {
     using namespace klondike;
     app::Table t;
@@ -497,7 +574,12 @@ void hintTest() {
     b.piles[tableau + 1] = {{12}};
     t.game = Game(b);
     t.sync();
-    Point button{790, 604};
+    Point button{};
+    for (auto& node : t.hud.runtime.inspection().elements)
+        if (node.id == "hint" && node.geometry) {
+            auto [o, s] = node.geometry->border_box;
+            button = {o.x + s.width / 2, o.y + s.height / 2};
+        }
     t.point(PointerDown{mouse, button});
     t.point(PointerUp{mouse, button});
     require(t.hint && t.hint->from == Pick{tableau, 1} && t.hint->to == tableau + 1, "HUD hint");
@@ -622,6 +704,7 @@ int main() {
         noticeTest();
         benchmarkTest();
         hintTest();
+        autoTest();
         navigationTest(false);
         navigationTest(true);
     } catch (const std::exception& error) {

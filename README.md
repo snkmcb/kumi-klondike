@@ -20,6 +20,10 @@ Right-click a face-up card to open [Card actions](docs/screenshots/card-menu.png
 
 Click **Hint**, press **H** or tap **RB** on an XInput controller to preview a move. This clears your selection. Select the gold card or run and play it on the mint destination. A mint outline around the stock means draw or recycle. Repeat the shortcut to dismiss the preview. Hints favor uncovering cards and do not guarantee a win.
 
+Click **Step** or press **S** to play one suggested move. **Auto** or the **A** key plays the first move immediately and continues about every half second. Click **Stop**, press **A** again or take over with a board action. Pausing or switching away from the game also stops Auto. During play, **Undo** reverses one action at a time.
+
+All three controls use the same visible information. They favor revealing cards and safe foundation moves, skip pointless king transfers and stop before repeating a stock position without progress. “No hint available” means you may need to try another strategy. Assisted wins count toward the usual records.
+
 You can undo or start another move while cards are moving or turning over. Turn off animation effects in Windows to place cards instantly.
 
 - Build tableau columns downward in alternating colors. Only kings or runs beginning with a king can fill an empty column. Exposed cards turn over automatically.

@@ -100,11 +100,35 @@ void hints() {
         CHECK(hint.to == stock || board.legal(hint.from, hint.to));
     }
 }
+void assistedPlay() {
+    Board b;
+    b.piles[stock] = {{8}};
+    b.piles[waste] = {{0}, {5}};
+    Game pass(b);
+    CHECK(pass.draw() && pass.recommendation().to == stock);
+    CHECK(pass.draw() && pass.draw() && pass.recommendation().to == foundation);
+    CHECK(pass.undo() && pass.recommendation().to == stock);
+
+    for (unsigned seed = 0; seed < 100; ++seed) {
+        Game game(deal(seed));
+        int steps = 0;
+        for (;;) {
+            auto next = game.recommendation();
+            if (next.to < 0) break;
+            CHECK(++steps < 2000);
+            CHECK(next.to == stock ? game.draw() : game.move(next.from, next.to));
+            checkDeck(game.board());
+        }
+        while (steps-- > 0) CHECK(game.undo());
+        CHECK(game.board() == deal(seed));
+    }
+}
 int main() {
     try {
         initial();
         moves();
         hints();
+        assistedPlay();
     } catch (const std::exception& e) {
         std::cerr << e.what() << '\n';
         return 1;
