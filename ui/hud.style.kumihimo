@@ -1,31 +1,51 @@
 token cream: color = #FFF5D6
 token mint: color = #ADE0CC
+token bar_fill: color = #09292B
+token button_fill: color = #1A4A4A
+token title_size: number = 22
+token body_size: number = 16
+token button_inset: edges = 10 18
+
+theme Night from dark {
+    bar_fill: #101830
+    button_fill: #303E68
+    cream: #FFFFFF
+    mint: #C5D8FF
+}
+
+style Menu {
+    part panel {
+        max_width: 440
+        font_size: token(body_size)
+    }
+}
 
 style Bar {
     width: 100%
     padding: 0 32
     justify: space_between
     align: center
-    background: #09292B
+    background: token(bar_fill)
 }
 
 style Title {
     color: token(cream)
-    font_size: 22
+    font_size: token(title_size)
 }
 
 style Stats {
     color: token(mint)
-    font_size: 16
+    font_size: token(body_size)
 }
 
 style Mode {
     color: token(mint)
+    font_size: token(body_size)
 }
 
 style Control {
-    padding: 10 18
+    padding: token(button_inset)
     corner_radius: 8
-    background: #1A4A4A
+    background: token(button_fill)
     color: token(cream)
 }

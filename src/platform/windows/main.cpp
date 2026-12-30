@@ -1071,7 +1071,7 @@ struct App {
     void script() {
         if (screenshots) {
             if (step == 0) prepareScreenshot(game);
-            if (step == 1) game.act(Action::pause);
+            if (step == 1) preparePauseScreenshot(game);
             if (step == 2) {
                 require(captures == 2 && game.stopped, "Missing documentation capture");
                 quit = true;

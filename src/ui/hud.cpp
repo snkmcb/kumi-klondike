@@ -1,6 +1,7 @@
 #include "ui/hud.hpp"
 #include "platform/assets.hpp"
 #include "ui/diagnostics.hpp"
+#include <kumihimo/style/widget_tokens.hpp>
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
@@ -26,6 +27,7 @@ Hud::Hud(Size viewport, TextShaper* shaper) : runtime({.viewport = viewport, .te
                                                 if (file != "hud.style.kumihimo") return std::nullopt;
                                                 return readSource(file);
                                             }));
+    nightTheme = take(view.theme("Night"));
     take(runtime.mount(view));
 }
 
@@ -54,8 +56,26 @@ void Hud::update(int score, int seconds, bool stopped, bool finished) {
     }));
 }
 
+static void enlarge(Theme& theme) {
+    theme.variables.push_back({"title_size", ThemeValue{28.f}});
+    theme.variables.push_back({"body_size", ThemeValue{20.f}});
+    theme.variables.push_back({"button_inset", ThemeValue{Edges{12, 22, 12, 22}}});
+    set_token(theme, WidgetToken::control_height, ThemeValue{44.f});
+    for (auto& variable : theme.variables) {
+        if (variable.name == font_role_size_variable(FontRole::ui)) variable.value = ThemeValue{18.f};
+        if (variable.name == font_role_size_variable(FontRole::heading)) variable.value = ThemeValue{23.f};
+    }
+}
+
 bool Hud::dispatch(decltype(InputEvent::data) data, CommandSource source) {
-    return take(runtime.dispatch(InputEvent{std::chrono::microseconds{++events}, data}, source)).claimed;
+    const bool wasNight = night.read(), wasLarge = large.read();
+    const bool claimed = take(runtime.dispatch(InputEvent{std::chrono::microseconds{++events}, data}, source)).claimed;
+    if (night.read() != wasNight || large.read() != wasLarge) {
+        auto theme = night.read() ? nightTheme : default_theme();
+        if (large.read()) enlarge(theme);
+        take(runtime.update([&](ui::Change& c) { c.theme(std::move(theme)); }));
+    }
+    return claimed;
 }
 
 Action Hud::consume() { return std::exchange(pending, Action::none); }

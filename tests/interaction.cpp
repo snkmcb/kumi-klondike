@@ -127,6 +127,14 @@ void navigationTest(bool controller) {
     require(t.stopped && t.hud.midnight(), "Cannot change felt while paused");
     auto felt = app::take(t.hud.runtime.semantic("felt"));
     require(felt.role == SemanticRole::switch_ && felt.focused && felt.selected == true, "Felt switch semantics");
+    for (auto id : {"theme", "scale"}) {
+        press(Key::down);
+        press(Key::enter);
+        auto setting = app::take(t.hud.runtime.semantic(id));
+        require(setting.focused && setting.selected == true, "Appearance switch lost focus or value");
+    }
+    press(Key::up);
+    press(Key::up);
     press(Key::up);
     press(Key::right);
     press(Key::enter);
@@ -173,6 +181,60 @@ void navigationTest(bool controller) {
     press(Key::space);
     require(t.wins == 1 && t.hud.midnight(), "Lost session state on restart");
     require(!t.started && t.game.board().count(stock) == 24 && t.focus.pile == stock, "Restart focus");
+    press(Key::escape);
+    for (auto id : {"theme", "scale"})
+        require(app::take(t.hud.runtime.semantic(id)).selected == true, "Lost appearance on restart");
+}
+
+void appearanceTest() {
+    app::Table t;
+    auto click = [&](Point pos) {
+        t.point(PointerDown{mouse, pos});
+        t.point(PointerUp{mouse, pos});
+    };
+    auto box = [&](std::string_view id) {
+        for (auto& node : t.hud.runtime.inspection().elements)
+            if (node.id == id && node.geometry) return node.geometry->border_box;
+        throw std::runtime_error("Missing HUD control");
+    };
+    auto activate = [&](std::string_view id) {
+        auto [o, s] = box(id);
+        click({o.x + s.width / 2, o.y + s.height / 2});
+    };
+    auto paint = [&](Rect box) {
+        for (auto& command : t.hud.runtime.frame().commands)
+            if (auto rect = std::get_if<DrawRect>(&command); rect && rect->rect == box) return rect->color;
+        throw std::runtime_error("No button fill at inspected bounds");
+    };
+    for (Size viewport : {Size{800, 600}, Size{880, 608}, Size{960, 640}, Size{1100, 760}}) {
+        t.screen(viewport);
+        auto stock = t.area(klondike::stock);
+        auto normal = box("pause");
+        auto color = paint(normal);
+        activate("pause");
+        activate("theme");
+        activate("resume");
+        require(box("pause") == normal && paint(normal) != color, "Palette must change only paint");
+        activate("pause");
+        activate("scale");
+        t.screen({viewport.width + 80, viewport.height + 60});
+        t.screen(viewport);
+        require(t.stopped && !app::take(t.hud.runtime.semantic("undo")).enabled, "Lost modal routing");
+        activate("resume");
+        auto large = box("pause");
+        require(large.origin.x < normal.origin.x - 3 && large.size.height > normal.size.height &&
+                    paint(large) != color && t.area(klondike::stock) == stock,
+                "Large HUD lost palette, failed to grow or changed board geometry");
+        click({large.origin.x + 2, large.origin.y + large.size.height / 2});
+        require(t.stopped && t.hud.runtime.focused() == "resume", "Enlarged button edge missed");
+        activate("theme");
+        activate("resume");
+        require(box("pause") == large && paint(large) == color, "Palette reset changed size");
+        activate("pause");
+        activate("scale");
+        activate("resume");
+        require(box("pause") == normal && paint(normal) == color, "Default HUD not restored");
+    }
 }
 
 // Play a known solvable deal through the same pointer path as the window.
@@ -377,6 +439,7 @@ void hintTest() {
 int main() {
     try {
         interactionTest();
+        appearanceTest();
         benchmarkTest();
         hintTest();
         navigationTest(false);

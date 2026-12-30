@@ -4,7 +4,7 @@ A playable Draw 1 solitaire game for Windows and a reference application for [Ku
 
 [![Kumi Klondike with the five of hearts selected in gold and its legal destination, the six of spades, outlined in mint](docs/screenshots/gameplay.png)](docs/screenshots/gameplay.png)
 
-[View the pause screen](docs/screenshots/paused.png) · [Refresh the screenshots](docs/development.md#refresh-the-readme-screenshots)
+[View the pause screen with Night theme and Large HUD](docs/screenshots/paused.png) · [Refresh the screenshots](docs/development.md#refresh-the-readme-screenshots)
 
 ## Play
 
@@ -29,7 +29,13 @@ You can undo or start another move while cards are moving or turning over. Turn 
 
 ### Table color and session records
 
-Pause and click **Midnight blue felt** to switch between green and blue. The board changes immediately. The pause and victory screens show your wins and fastest winning time. Both records and the felt color carry over to new deals until you close the game.
+Pause to change any of these settings. Each takes effect immediately.
+
+- **Midnight blue felt** switches the board from green to blue.
+- **Night theme** gives the HUD navy bars and dark dialogs.
+- **Large HUD** enlarges text and buttons without changing card sizes.
+
+The pause and victory screens show your wins and fastest winning time. Settings and records carry over to new deals until you close the game.
 
 ### Keyboard play
 
@@ -37,7 +43,7 @@ Focus starts on the stock. Press **Enter** or **Space** to draw, select a card o
 
 Use **Left** and **Right** to cycle through piles in the current row. **Down** from the top row jumps to the corresponding tableau column. Use **Up** and **Down** to choose the first card of a run. **Up** above the first face-up card returns to the top row.
 
-Press **Esc** to pause. Focus starts on **Resume**. Use **Down** and **Up** to move between Resume and the felt switch. **Enter** or **Space** activates the focused control. **Esc** resumes at the same card. On the victory screen these keys start a new deal.
+Press **Esc** to pause. Focus starts on **Resume**. Use **Down** and **Up** to move through the settings and back to Resume. **Enter** or **Space** activates the focused control. **Esc** resumes at the same card. On the victory screen these keys start a new deal.
 
 ### Gamepad play
 

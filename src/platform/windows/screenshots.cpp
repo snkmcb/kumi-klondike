@@ -56,6 +56,19 @@ void prepareScreenshot(Table& table) {
         throw std::runtime_error("Missing screenshot selection");
 }
 
+void preparePauseScreenshot(Table& table) {
+    using kumihimo::Key;
+    table.key(Key::escape);
+    table.key(Key::down);
+    for (auto id : {"theme", "scale"}) {
+        table.key(Key::down);
+        if (table.hud.runtime.focused() != id) throw std::runtime_error("Missing appearance switch");
+        table.key(Key::enter);
+    }
+    for (int i = 0; i < 3; ++i) table.key(Key::up);
+    if (table.hud.runtime.focused() != "resume") throw std::runtime_error("Missing Resume focus");
+}
+
 void writeScreenshot(bool paused, unsigned width, unsigned height,
                      std::span<const std::array<std::uint8_t, 3>> pixels) {
     if (width != screenshotSize.width || height != screenshotSize.height || pixels.size() != width * height)

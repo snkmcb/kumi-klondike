@@ -7,6 +7,8 @@ view Klondike {
     input won: bool
     input session: string
     binding blue_felt: bool
+    binding night: bool
+    binding large: bool
     command game.new
     command game.undo
     command game.hint
@@ -48,6 +50,7 @@ view Klondike {
         if paused {
             Dialog {
                 id: pauseMenu
+                style: Menu
                 title: "Paused"
                 open: true
                 on close: game.pause
@@ -55,12 +58,15 @@ view Klondike {
                 Text { text: session }
                 Button { id: resume  label: "Resume"  on activate: game.pause }
                 Switch { id: felt  label: "Midnight blue felt"  on: bind(blue_felt) }
+                Switch { id: theme  label: "Night theme"  on: bind(night) }
+                Switch { id: scale  label: "Large HUD"  on: bind(large) }
             }
         }
 
         if won {
             Dialog {
                 id: result
+                style: Menu
                 title: "You won!"
                 open: true
                 on close: game.new

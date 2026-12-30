@@ -97,7 +97,7 @@ ctest --test-dir build/fonts -C Release -V -R "^typography$"
 
 The [typography test](../tests/typography.cpp) reads Noto Sans Regular and Noto Sans JP Regular from the pinned Kumihimo checkout's `tests/fixtures/fonts`. It requires no installed system fonts, window or GPU. It checks the missing glyph warning for `Aス` with only the Latin face selected, enables Japanese fallback, checks both face IDs and rasterizes both glyphs. It also compares the `fi` ligature and prints the score position and width in logical units for each shaper.
 
-The same HUD runs at 880 × 608, 960 × 640 and 1100 × 760. Inspect the [results](integration.md#hud-text-shaping) alongside the test output. The test requires the session record to fit on one line in both the pause and victory dialogs. It also checks text bounds, guidance, dialog titles and focus. It cannot detect clipping inside a widget or judge pixel legibility.
+The test runs both HUD sizes at 800 × 600, 880 × 608, 960 × 640 and 1100 × 760. Inspect the [results](integration.md#hud-text-shaping) alongside the test output. The test requires the session record to fit on one line in both the pause and victory dialogs. It also checks text bounds, guidance, dialog titles and focus. It cannot detect clipping inside a widget or judge pixel legibility.
 
 ### Compare Vulkan renderers
 
@@ -140,4 +140,4 @@ The target builds the current game, opens a window briefly and reads two 1200 ×
 
 Inspect [gameplay](screenshots/gameplay.png) for legible card corners, the selected five of hearts and the highlighted six of spades. Check the [pause screen](screenshots/paused.png) for a centered dialog, visible focus and matching score and time. Include changed PNGs in the same pull request as the visual change. Keep these paths stable so links continue to work.
 
-The [capture scenario](../src/platform/windows/screenshots.cpp) uses a fixed deal, pointer events and scripted game time. Normal games still use shuffled decks and real time. Update the scenario and README alt text together if the featured interaction changes. Fonts and drivers can affect pixels across machines.
+The [capture scenario](../src/platform/windows/screenshots.cpp) uses a fixed deal, pointer events and scripted game time. After the gameplay capture it uses keyboard input to enable Night theme and Large HUD and return focus to Resume. Normal games still use shuffled decks and real time. Update the scenario and README alt text together if the featured interaction changes. Fonts and drivers can affect pixels across machines.

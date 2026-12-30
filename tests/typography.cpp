@@ -21,13 +21,20 @@ void load(FontShaper& text, FontId id, const std::filesystem::path& path) {
     require(file && text.set_face(id, std::move(bytes)).empty(), "Font registration failed");
 }
 
-float checkLayout(TextShaper& text, Size viewport) {
+float checkLayout(TextShaper& text, Size viewport, bool large = false) {
     app::Hud hud(viewport, &text);
     hud.sessionResult(12, 185);
     hud.guidance("Recycle the waste");
-    const auto stats = app::take(text.shape("Score  625      Time  12:34", {.size = 16}));
+    if (large) {
+        hud.update(625, 754, true, false);
+        for (int i = 0; i < 3; ++i) hud.dispatch(Navigate{Direction::down}, CommandSource::keyboard);
+        hud.dispatch(Activate{}, CommandSource::keyboard);
+        require(hud.runtime.focused() == "scale", "Scale focus");
+    }
+    const TextStyle style{.size = large ? 20.f : 16.f};
+    const auto stats = app::take(text.shape("Score  625      Time  12:34", style));
     constexpr auto record = "Session wins  12      Best  03:05";
-    const auto session = app::take(text.shape(record, {}));
+    const auto session = app::take(text.shape(record, style));
     for (int screen = 0; screen < 3; ++screen) {
         hud.update(625, 754, screen == 1, screen == 2);
         if (screen) require(hud.runtime.focused() == (screen == 1 ? "resume" : "restart"), "Dialog focus");
@@ -90,11 +97,13 @@ int main(int argc, char** argv) try {
     require(app::take(placeholder.shape("fi", {})).glyphs.size() == 2 &&
                 app::take(fonts.shape("fi", {})).glyphs.size() == 1,
             "Expected fi ligature");
-    for (Size size : {Size{880, 608}, Size{960, 640}, Size{1100, 760}}) {
+    for (Size size : {Size{800, 600}, Size{880, 608}, Size{960, 640}, Size{1100, 760}}) {
         std::cout << "Placeholder ";
         const float fixedWidth = checkLayout(placeholder, size);
         std::cout << "Noto Sans ";
         require(checkLayout(fonts, size) != fixedWidth, "Expected different score widths");
+        checkLayout(placeholder, size, true);
+        checkLayout(fonts, size, true);
     }
 } catch (const std::exception& e) {
     std::cerr << e.what() << '\n';

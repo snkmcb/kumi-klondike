@@ -25,6 +25,9 @@ private:
     kumihimo::Signal<bool> paused = runtime.state("paused", false);
     kumihimo::Signal<bool> won = runtime.state("won", false);
     kumihimo::Signal<bool> blueFelt = runtime.state("blue_felt", false);
+    kumihimo::Signal<bool> night = runtime.state("night", false);
+    kumihimo::Signal<bool> large = runtime.state("large", false);
+    kumihimo::Theme nightTheme;
     kumihimo::Signal<std::string> session = runtime.state("session", std::string{"Session wins  0      Best  --:--"});
     Action pending = Action::none;
     long long events = 0;
