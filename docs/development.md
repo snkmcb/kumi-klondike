@@ -83,6 +83,8 @@ Push-Location build/win
 Pop-Location
 ```
 
+Both smoke paths briefly enter borderless fullscreen and minimize and restore the window. They exercise F11 with key repeat, normal and maximized placement, simulated high DPI, pointer cancellation, hint retention, modal focus and Undo. For a manual check, hold a card during F11, release over a legal destination and confirm the move was cancelled. Alt+Tab away and back while paused, then click Resume. Repeat on another monitor with a different scale.
+
 The smoke test needs a desktop session, Vulkan and the Khronos validation layer. It replaces `klondike-1.ppm` and `klondike-2.ppm` in the working directory. Inspect the first capture for legible card corners and aligned HUD bars. In the second, check the resized board behind the centered pause dialog. The script also checks a simulated scale change. It does not compare pixels against reference images.
 
 ### Compare HUD text shaping
@@ -181,6 +183,6 @@ cmake --build build/win --config Release --target screenshots
 
 The target builds the current game, opens a window briefly and reads four 1200 × 800 frames directly from Vulkan at 100% scale. It needs a Windows desktop and Vulkan device. It stages PNGs in `build/win/screenshots/` and copies changed files into `docs/screenshots/` after a successful run. Ordinary builds and smoke tests leave the documentation images alone.
 
-Inspect [gameplay](screenshots/gameplay.png) for legible card corners, the selected five of hearts and the highlighted six of spades. Check the [pause screen](screenshots/paused.png) for a centered dialog, visible focus and matching score and time. After Resume, check the [Undo notice](screenshots/undo.png) for “Move undone” in the bottom bar with the same theme and HUD size. Check [Card actions](screenshots/card-menu.png) beside the ten of diamonds with Select focused and Move to foundation disabled. Include changed PNGs in the same pull request as the visual change. Keep these paths stable so links continue to work.
+Inspect [gameplay](screenshots/gameplay.png) for legible card corners, the selected five of hearts and the highlighted six of spades. Check the [pause screen](screenshots/paused.png) for a centered dialog, visible Resume focus, matching score and time and an Enter fullscreen button below Large HUD. After Resume, check the [Undo notice](screenshots/undo.png) for “Move undone” in the bottom bar with the same theme and HUD size. Check [Card actions](screenshots/card-menu.png) beside the ten of diamonds with Select focused and Move to foundation disabled. Include changed PNGs in the same pull request as the visual change. Keep these paths stable so links continue to work.
 
 The [capture scenario](../src/platform/windows/screenshots.cpp) uses a fixed deal, pointer events and scripted game time. After the gameplay capture it uses keyboard input to enable Night theme and Large HUD and return focus to Resume. Normal games still use shuffled decks and real time. Update the scenario and README alt text together if the featured interaction changes. Fonts and drivers can affect pixels across machines.

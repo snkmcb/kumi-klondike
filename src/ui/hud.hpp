@@ -14,6 +14,8 @@ struct Hud {
     explicit Hud(kumihimo::Size viewport, kumihimo::TextShaper* shaper = nullptr);
     void guidance(std::string message);
     void pauseLabels(std::string pause, std::string resume);
+    void setFullscreen(bool enabled);
+    bool consumeFullscreenRequest();
     void notify(std::string message);
     void clearNotice();
     void advance(double delta);
@@ -38,6 +40,8 @@ private:
     kumihimo::Signal<std::string> stats = runtime.state("stats", std::string{});
     kumihimo::Signal<std::string> pauseLabel = runtime.state("pause_label", std::string{"Pause"});
     kumihimo::Signal<std::string> resumeLabel = runtime.state("resume_label", std::string{"Resume"});
+    kumihimo::Signal<std::string> fullscreenLabel = runtime.state("fullscreen_label", std::string{"Enter fullscreen"});
+    bool fullscreenRequested = false;
     kumihimo::Signal<std::string> autoLabel = runtime.state("auto_label", std::string{"Auto"});
     kumihimo::Signal<std::string> mode = runtime.state("mode", std::string{"DRAW 1"});
     kumihimo::Signal<std::string> notice = runtime.state("notice", std::string{});

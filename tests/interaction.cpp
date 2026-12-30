@@ -183,6 +183,20 @@ void navigationTest(bool controller) {
         auto setting = app::take(t.hud.runtime.semantic(id));
         require(setting.focused && setting.selected == true, "Appearance switch lost focus or value");
     }
+    press(Key::down);
+    auto fullscreen = app::take(t.hud.runtime.semantic("fullscreen"));
+    require(fullscreen.focused && fullscreen.role == SemanticRole::button && fullscreen.name == "Enter fullscreen",
+            "Missing fullscreen button");
+    press(Key::enter);
+    require(t.stopped && t.hud.consumeFullscreenRequest() && !t.hud.consumeFullscreenRequest(),
+            "Expected one fullscreen request while paused");
+    t.hud.setFullscreen(true);
+    fullscreen = app::take(t.hud.runtime.semantic("fullscreen"));
+    require(fullscreen.focused && fullscreen.name == "Exit fullscreen", "Fullscreen label or focus lost");
+    press(Key::enter);
+    require(t.stopped && t.hud.consumeFullscreenRequest(), "Missing window restore request");
+    t.hud.setFullscreen(false);
+    press(Key::up);
     press(Key::up);
     press(Key::up);
     press(Key::up);
