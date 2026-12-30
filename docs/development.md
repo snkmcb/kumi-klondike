@@ -73,7 +73,7 @@ ctest --test-dir build/rules -C Release --output-on-failure
 
 ## Check interaction and rendering
 
-The Windows build registers two CTest cases. The rules suite exercises seeded deals and moves. The interaction suite mounts the actual HUD and plays through a known deal three times using pointer events, keyboard input and simulated XInput samples. It requires the configured UI files and runs without a window or GPU device.
+The Windows build registers two CTest cases. The rules suite exercises seeded deals and moves. The interaction suite mounts the actual HUD and plays through a known deal three times using pointer events, keyboard input and simulated XInput samples. It also saves a temporary profile, restores it into a fresh table and checks the switches, rendered record and recovery from invalid files. It requires the configured UI files and runs without a window or GPU device. Smoke tests, screenshots and benchmarks ignore the player profile.
 
 ```powershell
 cmake --build build/win --config Release
@@ -97,7 +97,7 @@ ctest --test-dir build/fonts -C Release -V -R "^typography$"
 
 The [typography test](../tests/typography.cpp) reads Noto Sans Regular and Noto Sans JP Regular from the pinned Kumihimo checkout's `tests/fixtures/fonts`. It requires no installed system fonts, window or GPU. It checks the missing glyph warning for `Aス` with only the Latin face selected, enables Japanese fallback, checks both face IDs and rasterizes both glyphs. It also compares the `fi` ligature and prints the score position and width in logical units for each shaper.
 
-The test runs both HUD sizes at 800 × 600, 880 × 608, 960 × 640 and 1100 × 760. Inspect the [results](integration.md#hud-text-shaping) alongside the test output. The test requires the session record to fit on one line in both the pause and victory dialogs. It also checks text bounds, guidance, dialog titles and focus. It cannot detect clipping inside a widget or judge pixel legibility.
+The test runs both HUD sizes at 800 × 600, 880 × 608, 960 × 640 and 1100 × 760. Inspect the [results](integration.md#hud-text-shaping) alongside the test output. The test requires the win record to fit on one line in both the pause and victory dialogs. It also checks text bounds, guidance, dialog titles and focus. It cannot detect clipping inside a widget or judge pixel legibility.
 
 ### Compare Vulkan renderers
 

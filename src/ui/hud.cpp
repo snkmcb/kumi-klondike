@@ -72,11 +72,11 @@ void Hud::advance(double delta) {
     if (runtime.time() >= noticeUntil) clearNotice();
 }
 
-void Hud::sessionResult(int wins, int bestSeconds) {
+void Hud::records(int wins, int bestSeconds) {
     char label[96];
-    std::snprintf(label, sizeof label, "Session wins  %d      Best  %02d:%02d", wins, bestSeconds / 60,
-                  bestSeconds % 60);
-    take(runtime.update([&](ui::Change& c) { c.set(session, std::string(label)); }));
+    std::snprintf(label, sizeof label, "Wins  %d      Best  %02d:%02d", wins, bestSeconds / 60, bestSeconds % 60);
+    take(runtime.update(
+        [&](ui::Change& c) { c.set(record, wins ? std::string(label) : std::string{"Wins  0      Best  --:--"}); }));
 }
 
 void Hud::update(int score, int seconds, bool stopped, bool finished) {
@@ -100,13 +100,26 @@ static void enlarge(Theme& theme) {
     }
 }
 
+Theme Hud::themeFor(Appearance settings) const {
+    auto theme = settings.night ? nightTheme : default_theme();
+    if (settings.large) enlarge(theme);
+    return theme;
+}
+
+void Hud::restoreAppearance(Appearance settings) {
+    take(runtime.update([&](ui::Change& c) {
+        c.set(blueFelt, settings.blue);
+        c.set(night, settings.night);
+        c.set(large, settings.large);
+        c.theme(themeFor(settings));
+    }));
+}
+
 bool Hud::dispatch(decltype(InputEvent::data) data, CommandSource source) {
     const bool wasNight = night.read(), wasLarge = large.read();
     const bool claimed = take(runtime.dispatch(InputEvent{std::chrono::microseconds{++events}, data}, source)).claimed;
     if (night.read() != wasNight || large.read() != wasLarge) {
-        auto theme = night.read() ? nightTheme : default_theme();
-        if (large.read()) enlarge(theme);
-        take(runtime.update([&](ui::Change& c) { c.theme(std::move(theme)); }));
+        take(runtime.update([&](ui::Change& c) { c.theme(themeFor(appearance())); }));
     }
     return claimed;
 }

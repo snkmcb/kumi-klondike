@@ -3,6 +3,8 @@
 #include "platform/windows/gamepad.hpp"
 #include "platform/windows/benchmark.hpp"
 #include "ui/diagnostics.hpp"
+#include "platform/windows/profile.hpp"
+#include <fstream>
 #include <iostream>
 #include <sstream>
 #include <stdexcept>
@@ -23,6 +25,48 @@ klondike::Board solvable() {
     }
     while (id < 52) b.piles[stock].insert(b.piles[stock].begin(), Card{id++});
     return b;
+}
+
+void profileTest() {
+    namespace fs = std::filesystem;
+    const auto dir = fs::temp_directory_path() / ("klondike-test-" + std::to_string(GetCurrentProcessId()));
+    const auto path = dir / "profile.txt";
+    require(!fs::exists(dir), "Test profile directory already exists");
+    require(app::loadProfile(path) == app::Profile{}, "Missing profile must use defaults");
+    app::Table original;
+    original.key(Key::escape);
+    for (int i = 0; i < 3; ++i) {
+        original.key(Key::down);
+        original.key(Key::enter);
+    }
+    original.wins = 12;
+    original.bestSeconds = 185;
+    const auto saved = app::Profile::from(original);
+    require(saved == app::Profile{{true, true, true}, 12, 185}, "Profile snapshot");
+    require(app::saveProfile(path, saved), "Write profile");
+    app::Table restored;
+    app::loadProfile(path).restore(restored);
+    require(app::Profile::from(restored) == saved && !restored.started && !restored.stopped, "Restore on a fresh deal");
+    restored.key(Key::escape);
+    for (auto id : {"felt", "theme", "scale"})
+        require(app::take(restored.hud.runtime.semantic(id)).selected == true, "Restored switch");
+    auto visible = [&](const char* label, float size) {
+        auto expected = app::take(restored.hud.placeholder.shape(label, {.size = size}));
+        for (auto& command : restored.hud.runtime.frame().commands)
+            if (auto draw = std::get_if<DrawGlyphRun>(&command); draw && draw->run == expected) return true;
+        return false;
+    };
+    require(visible("Wins  12      Best  03:05", 20), "Restored record or large HUD missing");
+    for (auto bad : {"", "klondike-v2 1 1 1 12 185 end", "klondike-v1 0 0 0 12 18", "klondike-v1 2 1 0 1 0 end",
+                     "klondike-v1 1 0 0 -1 2 end", "klondike-v1 1 0 0 0 2 end", "klondike-v1 1 0 0 1 0 end junk"}) {
+        std::ofstream(path) << bad;
+        require(app::loadProfile(path) == app::Profile{}, "Invalid profile accepted");
+    }
+    app::loadProfile(path).restore(restored);
+    require(visible("Wins  0      Best  --:--", 16), "Default record missing");
+    require(app::saveProfile(path, saved) && app::loadProfile(path) == saved, "Replace corrupt profile");
+    fs::remove(path);
+    fs::remove(dir);
 }
 
 void benchmarkTest() {
@@ -571,6 +615,7 @@ void cardMenuTest() {
 
 int main() {
     try {
+        profileTest();
         cardMenuTest();
         interactionTest();
         appearanceTest();

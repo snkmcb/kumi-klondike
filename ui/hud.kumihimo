@@ -6,7 +6,7 @@ view Klondike {
     input notice: string
     input paused: bool
     input won: bool
-    input session: string
+    input record: string
     binding blue_felt: bool
     binding night: bool
     binding large: bool
@@ -86,7 +86,7 @@ view Klondike {
                 open: true
                 on close: game.pause
                 Text { text: stats }
-                Text { text: session }
+                Text { text: record }
                 Button { id: resume  label: "Resume"  on activate: game.pause }
                 Switch { id: felt  label: "Midnight blue felt"  on: bind(blue_felt) }
                 Switch { id: theme  label: "Night theme"  on: bind(night) }
@@ -102,7 +102,7 @@ view Klondike {
                 open: true
                 on close: game.new
                 Text { text: stats }
-                Text { text: session }
+                Text { text: record }
                 Button { id: restart  label: "New Game"  on activate: game.new }
             }
         }
