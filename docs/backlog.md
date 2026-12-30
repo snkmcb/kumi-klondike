@@ -8,12 +8,6 @@ Move an entry to [current tasks](current.md) when work begins. Follow the [task 
 
 Paused because the [USB DualSense](integration.md#usb-dualsense-experiment) exposed no XInput slot. Resume with a physical XInput controller to verify navigation, repeat, disconnection, reconnection and focus recovery in the normal game. Check moving between monitors with different DPI settings separately. Record results and identify any untested cases.
 
-## P2
-
-### KL-012 — Localization
-
-Use the [HUD text shaping results](integration.md#hud-text-shaping) to evaluate Japanese and English UI text. Check fonts, changing string widths, wrapping, focus and hit regions in both languages.
-
 ## P3
 
 ### KL-013 — Evaluate Draw 3

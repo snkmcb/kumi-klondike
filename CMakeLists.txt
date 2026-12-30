@@ -104,6 +104,7 @@ if(BUILD_TESTING)
 
     if(TARGET kumihimo::fonts)
       add_executable(typography_tests tests/typography.cpp)
+      target_compile_options(typography_tests PRIVATE $<$<CXX_COMPILER_ID:MSVC>:/utf-8>)
       target_link_libraries(typography_tests PRIVATE klondike_table kumihimo::fonts)
       add_test(NAME typography COMMAND typography_tests
         "${kumihimo_SOURCE_DIR}/tests/fixtures/fonts")

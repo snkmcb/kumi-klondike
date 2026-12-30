@@ -52,6 +52,13 @@ void Hud::closeMenu() {
     if (menuOpen()) take(runtime.update([&](ui::Change& c) { c.set(menu, false); }));
 }
 
+void Hud::pauseLabels(std::string pause, std::string resume) {
+    take(runtime.update([&](ui::Change& c) {
+        c.set(pauseLabel, std::move(pause));
+        c.set(resumeLabel, std::move(resume));
+    }));
+}
+
 void Hud::guidance(std::string message) {
     clearNotice();
     take(runtime.update([&](ui::Change& c) { c.set(mode, std::move(message)); }));

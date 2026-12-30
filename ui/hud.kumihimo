@@ -2,6 +2,8 @@ import "hud.style.kumihimo"
 
 view Klondike {
     input stats: string
+    input pause_label: string
+    input resume_label: string
     input mode: string
     input notice: string
     input paused: bool
@@ -39,7 +41,7 @@ view Klondike {
                 height: 70
                 Text { text: "KLONDIKE"  style: Title }
                 Text { text: stats  style: Stats }
-                Button { id: pause  label: "Pause"  style: Control  on activate: game.pause }
+                Button { id: pause  label: pause_label  style: Control  on activate: game.pause }
             }
 
             Row {
@@ -87,7 +89,7 @@ view Klondike {
                 on close: game.pause
                 Text { text: stats }
                 Text { text: record }
-                Button { id: resume  label: "Resume"  on activate: game.pause }
+                Button { id: resume  label: resume_label  on activate: game.pause }
                 Switch { id: felt  label: "Midnight blue felt"  on: bind(blue_felt) }
                 Switch { id: theme  label: "Night theme"  on: bind(night) }
                 Switch { id: scale  label: "Large HUD"  on: bind(large) }

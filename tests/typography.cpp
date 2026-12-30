@@ -70,6 +70,66 @@ float checkLayout(TextShaper& text, Size viewport, bool large = false) {
     }
     return stats.metrics.size.width;
 }
+
+void checkLanguageChange(FontShaper& fonts, Size viewport, bool large) {
+    app::Hud hud(viewport, &fonts);
+    hud.restoreAppearance({.large = large});
+    hud.update(625, 754, false, false);
+    auto label = [&](const char* value) {
+        for (const auto& command : hud.runtime.frame().commands) {
+            auto draw = std::get_if<DrawGlyphRun>(&command);
+            if (!draw) continue;
+            const auto& run = draw->run;
+            if (run.glyphs != app::take(fonts.shape(value, {.size = run.size})).glyphs) continue;
+            for (auto glyph : run.glyphs) require(glyph.id != 0, "Missing localized glyph");
+            require(run.metrics.lines == 1, "Wrapped translation");
+            return Rect{draw->origin, run.metrics.size};
+        }
+        throw std::runtime_error("Missing translation: " + std::string(value));
+    };
+    auto bounds = [&](const char* id) {
+        for (const auto& node : hud.runtime.inspection().elements)
+            if (node.id == id && node.geometry) return node.geometry->border_box;
+        throw std::runtime_error("Missing button geometry");
+    };
+    auto button = [&](const char* id, const char* name) {
+        require(app::take(hud.runtime.semantic(id)).name == name, "Stale accessible name");
+        auto [p, s] = label(name);
+        auto box = bounds(id);
+        require(p.x >= box.origin.x && p.x + s.width <= box.origin.x + box.size.width, "Label exceeds button");
+        return box;
+    };
+    auto clickEdge = [&](Rect box) {
+        Point at{box.origin.x + 2, box.origin.y + box.size.height / 2};
+        constexpr PointerId mouse{1};
+        hud.dispatch(PointerDown{mouse, at});
+        hud.dispatch(PointerUp{mouse, at});
+        require(hud.consume() == app::Action::pause, "Localized button missed pointer");
+    };
+    float englishWidth = 0;
+    for (bool japanese : {false, true}) {
+        const auto hint = japanese ? "捨て札を山札に戻す" : "Recycle the waste";
+        hud.guidance(hint);
+        auto pause = button("pause", japanese ? "一時停止" : "Pause");
+        auto [p, s] = label(hint);
+        auto deal = bounds("deal");
+        require(p.x >= deal.origin.x + deal.size.width && p.x + s.width <= bounds("hint").origin.x,
+                "Guidance overlaps controls");
+        if (!japanese)
+            englishWidth = pause.size.width;
+        else
+            require(pause.size.width != englishWidth, "Pause failed to resize");
+        std::cout << (japanese ? "ja" : "en") << " pause=" << pause.size.width << " guidance=" << s.width << '\n';
+        clickEdge(pause);
+        hud.update(625, 754, true, false);
+        require(hud.runtime.focused() == "resume", "Initial focus");
+        button("resume", japanese ? "再開" : "Resume");
+        hud.pauseLabels(japanese ? "Pause" : "一時停止", japanese ? "Resume" : "再開");
+        require(hud.runtime.focused() == "resume", "Lost focus after translation");
+        clickEdge(button("resume", japanese ? "Resume" : "再開"));
+        hud.update(625, 754, false, false);
+    }
+}
 }
 
 int main(int argc, char** argv) try {
@@ -104,6 +164,7 @@ int main(int argc, char** argv) try {
         require(checkLayout(fonts, size) != fixedWidth, "Expected different score widths");
         checkLayout(placeholder, size, true);
         checkLayout(fonts, size, true);
+        for (bool large : {false, true}) checkLanguageChange(fonts, size, large);
     }
 } catch (const std::exception& e) {
     std::cerr << e.what() << '\n';

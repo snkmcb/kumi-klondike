@@ -13,6 +13,7 @@ struct Hud {
     // A supplied shaper must outlive the HUD.
     explicit Hud(kumihimo::Size viewport, kumihimo::TextShaper* shaper = nullptr);
     void guidance(std::string message);
+    void pauseLabels(std::string pause, std::string resume);
     void notify(std::string message);
     void clearNotice();
     void advance(double delta);
@@ -35,6 +36,8 @@ private:
     kumihimo::Theme themeFor(Appearance settings) const;
     void bindAction(std::string id, std::string label, Action action);
     kumihimo::Signal<std::string> stats = runtime.state("stats", std::string{});
+    kumihimo::Signal<std::string> pauseLabel = runtime.state("pause_label", std::string{"Pause"});
+    kumihimo::Signal<std::string> resumeLabel = runtime.state("resume_label", std::string{"Resume"});
     kumihimo::Signal<std::string> mode = runtime.state("mode", std::string{"DRAW 1"});
     kumihimo::Signal<std::string> notice = runtime.state("notice", std::string{});
     double noticeUntil = 0;
