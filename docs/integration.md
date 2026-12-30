@@ -30,6 +30,21 @@ Keep shaping and rasterization paired. The settings starter's Win32 rasterizer i
 
 At 960 × 640, the score and time moved from x = 379.5 to 400.991 as their width changed from 216 to 188.416 logical units. All three viewport sizes kept guidance visible and focused Resume or New Game on dialog entry. Noto Sans formed one glyph for `fi`. For `Aス`, the Latin face alone produced glyph zero and a `missing_glyph` warning. Adding Noto Sans JP as fallback preserved the Latin face for A and supplied the second glyph without a warning. Both bitmaps had nonzero coverage.
 
+### Switching HUD labels
+
+On Windows x64 Release with [Kumihimo v0.12.3](https://github.com/animu-sphere/kumihimo/tree/2a354a5d019c81770132a2d6f0960b43a7f0bbd4), the [typography test](development.md#compare-hud-text-shaping) switches between English and Japanese while the pause dialog is open. Keep widget and command IDs stable and update both button labels in one runtime update. Resume retained focus in both directions, its accessible name changed with its text, and clicks just inside the left edge activated both controls after layout changed.
+
+Noto Sans with Noto Sans JP fallback produced these widths in logical units at all four tested viewport sizes, including 800 × 600.
+
+| Text or control | Normal HUD | Large HUD |
+| --- | ---: | ---: |
+| Pause button | 77.578 | 96.886 |
+| 一時停止 button | 94 | 118 |
+| Recycle the waste | 132.672 | 165.84 |
+| 捨て札を山札に戻す | 144 | 180 |
+
+The sampled labels stayed on one line with no missing glyphs. Both hints fit between New Game and Hint. Ordinary string inputs covered this interaction without a workaround or upstream request. The experiment supplies translated strings directly. It leaves catalog selection, the rest of the game copy and on-screen Japanese rasterization unverified. Normal play remains in English.
+
 ### Session records in auto-sized dialogs
 
 **Resolved in v0.12.1.** [Kumihimo #754](https://github.com/animu-sphere/kumihimo/issues/754) closed with [#755](https://github.com/animu-sphere/kumihimo/pull/755) at [e4a32235](https://github.com/animu-sphere/kumihimo/commit/e4a32235d7ad2795be6678f004def09ce8c06f99). Kumihimo now tolerates up to 1/64 logical unit of rounding error when deciding whether to wrap. Both shapers used here include the fix.

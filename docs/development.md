@@ -99,6 +99,8 @@ The [typography test](../tests/typography.cpp) reads Noto Sans Regular and Noto 
 
 The test runs both HUD sizes at 800 × 600, 880 × 608, 960 × 640 and 1100 × 760. Inspect the [results](integration.md#hud-text-shaping) alongside the test output. The test requires the win record to fit on one line in both the pause and victory dialogs. It also checks text bounds, guidance, dialog titles and focus. It cannot detect clipping inside a widget or judge pixel legibility.
 
+The same test exercises [English and Japanese labels](integration.md#switching-hud-labels) with Noto Sans and its Japanese fallback. It clicks Pause, switches the labels while Resume has focus, clicks Resume and repeats in the other direction. Compare the printed button and guidance widths at each size. The test checks semantic names, single-line glyph runs, space between the bottom controls and pointer activation two logical units inside each button's left edge.
+
 ### Compare Vulkan renderers
 
 Run `cmake --build build/win --config Release --target compare-renderers` on the same desktop used for smoke testing. The target runs `--smoke` and `--smoke-independent` with synchronization validation. Both use seed 42, full motion and 100% initial scale. The second run draws the felt with the host's [Slang shader](../src/platform/windows/felt.slang). Normal play uses the shared renderer.
