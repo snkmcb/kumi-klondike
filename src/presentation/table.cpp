@@ -1,6 +1,7 @@
 #include "presentation/table.hpp"
 #include "ui/diagnostics.hpp"
 #include <cmath>
+#include <limits>
 
 namespace app {
 using namespace kumihimo;
@@ -43,7 +44,8 @@ bool Table::move(Pick from, int to, Point release) {
     if (!game.move(from, to)) return false;
     if (game.board().won()) {
         if (!wins || int(elapsed) < bestSeconds) bestSeconds = int(elapsed);
-        hud.sessionResult(++wins, bestSeconds);
+        if (wins < std::numeric_limits<int>::max()) ++wins;
+        hud.records(wins, bestSeconds);
     }
     return true;
 }

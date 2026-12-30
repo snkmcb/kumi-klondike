@@ -4,6 +4,11 @@
 namespace app {
 enum class Action { none, deal, undo, pause, hint, selectCard, toFoundation, dismiss };
 
+struct Appearance {
+    bool blue = false, night = false, large = false;
+    bool operator==(const Appearance&) const = default;
+};
+
 struct Hud {
     // A supplied shaper must outlive the HUD.
     explicit Hud(kumihimo::Size viewport, kumihimo::TextShaper* shaper = nullptr);
@@ -11,7 +16,9 @@ struct Hud {
     void notify(std::string message);
     void clearNotice();
     void advance(double delta);
-    void sessionResult(int wins, int bestSeconds);
+    Appearance appearance() const { return {blueFelt.read(), night.read(), large.read()}; }
+    void restoreAppearance(Appearance settings);
+    void records(int wins, int bestSeconds);
     bool midnight() const { return blueFelt.read(); }
     void update(int score, int seconds, bool stopped, bool finished);
     bool dispatch(decltype(kumihimo::InputEvent::data) data,
@@ -25,6 +32,7 @@ struct Hud {
     kumihimo::authoring::Runtime runtime;
 
 private:
+    kumihimo::Theme themeFor(Appearance settings) const;
     void bindAction(std::string id, std::string label, Action action);
     kumihimo::Signal<std::string> stats = runtime.state("stats", std::string{});
     kumihimo::Signal<std::string> mode = runtime.state("mode", std::string{"DRAW 1"});
@@ -36,7 +44,7 @@ private:
     kumihimo::Signal<bool> night = runtime.state("night", false);
     kumihimo::Signal<bool> large = runtime.state("large", false);
     kumihimo::Theme nightTheme;
-    kumihimo::Signal<std::string> session = runtime.state("session", std::string{"Session wins  0      Best  --:--"});
+    kumihimo::Signal<std::string> record = runtime.state("record", std::string{"Wins  0      Best  --:--"});
     kumihimo::Signal<bool> menu = runtime.state("card_open", false);
     kumihimo::Signal<bool> blocked = runtime.state("foundation_blocked", true);
     kumihimo::Signal<kumihimo::Point> anchor = runtime.state("card_at", kumihimo::Point{});

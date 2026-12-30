@@ -23,7 +23,7 @@ void load(FontShaper& text, FontId id, const std::filesystem::path& path) {
 
 float checkLayout(TextShaper& text, Size viewport, bool large = false) {
     app::Hud hud(viewport, &text);
-    hud.sessionResult(12, 185);
+    hud.records(12, 185);
     hud.guidance("Recycle the waste");
     if (large) {
         hud.update(625, 754, true, false);
@@ -33,14 +33,14 @@ float checkLayout(TextShaper& text, Size viewport, bool large = false) {
     }
     const TextStyle style{.size = large ? 20.f : 16.f};
     const auto stats = app::take(text.shape("Score  625      Time  12:34", style));
-    constexpr auto record = "Session wins  12      Best  03:05";
-    const auto session = app::take(text.shape(record, style));
+    constexpr auto record = "Wins  12      Best  03:05";
+    const auto result = app::take(text.shape(record, style));
     for (int screen = 0; screen < 3; ++screen) {
         hud.update(625, 754, screen == 1, screen == 2);
         if (screen) require(hud.runtime.focused() == (screen == 1 ? "resume" : "restart"), "Dialog focus");
         bool foundStats = false;
         bool foundLabel = false;
-        bool foundSession = false;
+        bool foundRecord = false;
         const auto label = screen == 0 ? "Recycle the waste" : screen == 1 ? "Paused" : "You won!";
         for (const auto& command : hud.runtime.frame().commands) {
             auto draw = std::get_if<DrawGlyphRun>(&command);
@@ -51,10 +51,10 @@ float checkLayout(TextShaper& text, Size viewport, bool large = false) {
             const auto [width, height] = run.metrics.size;
 
             require(run.metrics.lines == 1, "Unexpected HUD wrapping");
-            if (screen && run == session) {
-                foundSession = true;
-                std::cout << label << " session lines=" << run.metrics.lines
-                          << " natural width=" << session.metrics.size.width << '\n';
+            if (screen && run == result) {
+                foundRecord = true;
+                std::cout << label << " result lines=" << run.metrics.lines
+                          << " natural width=" << result.metrics.size.width << '\n';
             }
             require(x >= 0 && y >= 0 && x + width <= viewport.width && y + height <= viewport.height,
                     "Offscreen HUD label");
@@ -65,7 +65,7 @@ float checkLayout(TextShaper& text, Size viewport, bool large = false) {
             }
         }
         require(foundStats, "Score and time missing");
-        require(!screen || foundSession, "Missing session record");
+        require(!screen || foundRecord, "Missing result record");
         require(foundLabel, "Missing hint or dialog title");
     }
     return stats.metrics.size.width;

@@ -13,9 +13,9 @@ The game and interaction test mount the same view. [Hud](../src/ui/hud.cpp) reso
 | `notice` | string | Latest Undo result, empty when the mode should be shown |
 | `paused` | bool | The table has suspended play |
 | `won` | bool | The foundations hold all 52 cards |
-| `session` | string | Wins and fastest winning time since launch |
+| `record` | string | Total wins and fastest winning time across launches |
 
-The pause dialog also uses a writable boolean binding, `blue_felt`. The switch updates it immediately. The board reads it when drawing the felt. The HUD survives new deals.
+The pause switches write to `blue_felt`, `night` and `large`. The board reads the felt signal directly. The HUD applies the same theme and size on startup and after a switch changes. These settings survive new deals and normal restarts.
 
 ## Commands
 

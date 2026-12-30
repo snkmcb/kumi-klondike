@@ -10,10 +10,6 @@ Paused because the [USB DualSense](integration.md#usb-dualsense-experiment) expo
 
 ## P2
 
-### KL-011 — Persistent settings and records
-
-Retain preferences and results between sessions. Verify restoration after restart, defaults, recovery from corrupt data and the values shown in the HUD.
-
 ### KL-012 — Localization
 
 Use the [HUD text shaping results](integration.md#hud-text-shaping) to evaluate Japanese and English UI text. Check fonts, changing string widths, wrapping, focus and hit regions in both languages.

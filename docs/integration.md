@@ -79,7 +79,11 @@ The [HUD](../ui/hud.kumihimo) now sets `pointer_through: true` on the bottom row
 
 On v0.12.3 (`2a354a5d`, Windows x64 Release), the [interaction test](../tests/interaction.cpp) repeated the center press and checked the mark and message at four viewport sizes with Large HUD. Each press reached the board and each release ended the gesture. Both Undo results expose a named status. With full and reduced motion, the notice expired behind the pause dialog while Resume retained focus.
 
-## Pause settings and session records
+## Pause settings and records
+
+On Kumihimo v0.12.3 (`2a354a5d`), the [Windows host](../src/platform/windows/profile.cpp) reads a versioned profile before opening the window. As in the [settings starter](https://github.com/animu-sphere/kumihimo/blob/2a354a5d/examples/settings-starter/main.cpp), the host restores the switch signals in a runtime update. Restoring the signals bypasses input dispatch, so the [HUD](../src/ui/hud.cpp) also applies the matching theme in that update. The table owns the numeric records. Only the formatted label enters the view.
+
+Normal exit writes changed values to a temporary file and replaces the previous profile after the stream closes successfully. Missing or invalid data leaves the player with default settings and no wins. Scripted runs skip the profile. The interaction test checks restoration and the rendered label. Four Windows x64 Release launches with an isolated local data directory verified first use, two restarts retaining 12 wins and a best time of 03:05 while toggling all three switches, and recovery after replacing the file with invalid text. Rules, interaction, typography and Vulkan smoke checks passed on the pinned revision. This is host storage logic and needs no upstream change.
 
 Players can preview a felt color without leaving the pause dialog or advancing game time. On Kumihimo 92d21c03 the [Game UI example](https://github.com/animu-sphere/kumihimo/blob/92d21c03/examples/game-ui/ui/game-ui.kumihimo) shows how to bind a Switch. The board reads the same signal through the HUD, so the host needs no second copy of the setting. The table updates the win count and best time on the winning move. Refreshing the dialog cannot count a win twice.
 

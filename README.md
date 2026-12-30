@@ -29,7 +29,7 @@ You can undo or start another move while cards are moving or turning over. Turn 
 - **Pause** or **Esc** pauses play. Click **Resume** or press **Esc** to continue. Time runs from the first successful action to victory, excluding pauses and time minimized. Undo leaves the clock running.
 - **New Game** or **Ctrl+N** immediately replaces the current deal and clears undo history during play.
 
-### Table color and session records
+### Appearance and records
 
 Pause to change any of these settings. Each takes effect immediately.
 
@@ -37,7 +37,7 @@ Pause to change any of these settings. Each takes effect immediately.
 - **Night theme** gives the HUD navy bars and dark dialogs.
 - **Large HUD** enlarges text and buttons without changing card sizes.
 
-The pause and victory screens show your wins and fastest winning time. Settings and records carry over to new deals until you close the game.
+The pause and victory screens show your wins and fastest winning time. When you close the game normally, it saves changes to these records and the three appearance settings in `%LOCALAPPDATA%\Kumi Klondike\profile.txt`. Each launch starts a new deal. To reset settings and records, close the game and delete that file.
 
 ### Keyboard play
 

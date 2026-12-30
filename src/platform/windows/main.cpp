@@ -4,6 +4,7 @@
 #include "presentation/table.hpp"
 #include "platform/assets.hpp"
 #include "screenshots.hpp"
+#include "profile.hpp"
 #include "benchmark.hpp"
 #include "presentation/card_atlas.hpp"
 #include "ui/diagnostics.hpp"
@@ -1169,8 +1170,16 @@ int main(int argc, char** argv) {
                         throw std::runtime_error("Expected --1080p, --independent or --trace");
                 }
             }
+            const auto path = app.scripted() ? fs::path{} : profilePath();
+            const auto initial = loadProfile(path);
+            if (!app.scripted()) initial.restore(app.game);
             app.run();
             require(app.failure.empty(), app.failure);
+            if (!app.scripted()) {
+                auto current = Profile::from(app.game);
+                if (current != initial && !saveProfile(path, current))
+                    std::cerr << "Could not save settings and records.\n";
+            }
         }
         return validation_errors ? 1 : 0;
     } catch (const std::exception& e) {

@@ -17,6 +17,7 @@ if(KLONDIKE_APP)
     src/presentation/table.cpp
     src/ui/hud.cpp
     src/platform/windows/assets.cpp
+    src/platform/windows/profile.cpp
   )
   target_link_libraries(klondike_table PUBLIC klondike_rules kumihimo::core)
   # The game and headless HUD tests share the configuration's runtime directory.
