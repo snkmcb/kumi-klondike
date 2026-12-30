@@ -4,6 +4,7 @@
 #include "platform/windows/benchmark.hpp"
 #include "ui/diagnostics.hpp"
 #include <iostream>
+#include <sstream>
 #include <stdexcept>
 
 using namespace kumihimo;
@@ -26,6 +27,11 @@ klondike::Board solvable() {
 
 void benchmarkTest() {
     namespace replay = app::benchmark;
+    std::ostringstream trace;
+    replay::writeTrace(trace, {2, 1}, {10, 8}, {5, 6}, {{1, 2, 3, 4}, {2, 2, 2, 2}});
+    require(trace.str() == "frame,phase,table_ms,record_and_submit_ms,prepare_ms,upload_ms,draw_ms,submit_ms,gpu_ms\n"
+                           "30,0,2,10,1,2,3,4,5\n31,1,1,8,2,2,2,2,6\n",
+            "Benchmark trace must preserve frame order after warm-up");
     for (auto count : {replay::frames - replay::cycle, replay::longFrames - replay::cycle}) {
         std::vector<double> samples(count);
         std::iota(samples.rbegin(), samples.rend(), 1.0);

@@ -213,7 +213,10 @@ struct App {
     uint64_t timestampMask = 0;
     double tickNs = 0;
     unsigned benchmarkFrames = benchmark::frames;
+    Size replaySize{960, 640};
+    bool trace = false;
     std::vector<double> tableMs, recordMs, gpuMs;
+    std::vector<benchmark::Recording> recordings;
     settings_native::Glyphs glyphs; // Readable fixed cells for the placeholder text.
     GlyphCache cache{glyphs};
     HWND window = nullptr;
@@ -678,6 +681,7 @@ struct App {
     void startBenchmark() {
         benchmark::prepare(game);
         for (auto* series : {&tableMs, &recordMs, &gpuMs}) series->reserve(benchmarkFrames - benchmark::cycle);
+        if (trace) recordings.reserve(benchmarkFrames - benchmark::cycle);
         VkPhysicalDeviceProperties properties{};
         vkGetPhysicalDeviceProperties(physical, &properties);
         uint32_t count = 0;
@@ -692,7 +696,9 @@ struct App {
         info.queryType = VK_QUERY_TYPE_TIMESTAMP;
         info.queryCount = 2;
         vk(vkCreateQueryPool(device, &info, nullptr, &timestamps), "create timestamp pool");
-        std::cout << "Benchmark on " << properties.deviceName << ", seed " << benchmark::seed << '\n';
+        std::cout << "Benchmark on " << properties.deviceName << ", seed " << benchmark::seed << ", "
+                  << replaySize.width << 'x' << replaySize.height << (independent ? ", independent" : ", shared")
+                  << '\n';
     }
 
     void sampleBenchmark(VkFence fence) {
@@ -704,6 +710,8 @@ struct App {
            "read timestamps");
         if (step >= benchmark::cycle) gpuMs.push_back(((ticks[1] - ticks[0]) & timestampMask) * tickNs / 1e6);
         if (++step == benchmarkFrames) {
+            // Preserve frame correlations before summarize sorts each interval independently.
+            if (trace) benchmark::writeTrace(std::cout, tableMs, recordMs, gpuMs, recordings);
             const auto table = benchmark::summarize(tableMs);
             const auto record = benchmark::summarize(recordMs);
             const auto gpu = benchmark::summarize(gpuMs);
@@ -726,7 +734,8 @@ struct App {
         if (minimized || (swapchain_stale && !fit_window())) return false;
         Clock::time_point start;
         if (profiling) {
-            require(extent.width == 960 && extent.height == 640 && scale == 1, "Benchmark viewport changed");
+            require(extent.width == replaySize.width && extent.height == replaySize.height && scale == 1,
+                    "Benchmark viewport changed");
             start = Clock::now();
             benchmark::advance(game, step);
         }
@@ -752,6 +761,8 @@ struct App {
             held_target = next;
         }
         const auto index = *held_target;
+        const bool detail = measure && trace;
+        Clock::time_point uploadStart, drawStart, submitStart;
         if (measure) start = Clock::now();
         const auto& target = targets[index];
         VkCommandBufferBeginInfo begin{VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO};
@@ -766,12 +777,14 @@ struct App {
         }
         const auto atlas =
             take(prepare_glyph_atlas(frame, cache, scale, {1 + slot_index * atlas_limits.pages}, atlas_limits));
+        if (detail) uploadStart = Clock::now();
         if (cards.pages.empty()) {
             cards.layers = slot.layers;
             auto pixels = make_cards();
             upload(cards, {deck_image, atlas_size, {}}, pixels.data());
         }
         for (const auto& page : atlas.pages) upload(slot, page);
+        if (detail) drawStart = Clock::now();
         VkClearValue black{};
         black.color.float32[3] = 1;
         VkRenderPassBeginInfo area{VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO};
@@ -808,8 +821,18 @@ struct App {
         batches[1].pWaitDstStageMask = &waits;
         batches[1].pSignalSemaphores = &target.rendered;
         vk(vkResetFences(device, 1, &slot.fence), "reset fence");
+        if (detail) submitStart = Clock::now();
         vk(vkQueueSubmit(queue, 2, batches, slot.fence), "submit frame");
-        if (measure) recordMs.push_back(std::chrono::duration<double, std::milli>(Clock::now() - start).count());
+        if (measure) {
+            const auto end = Clock::now();
+            auto ms = [](Clock::duration interval) {
+                return std::chrono::duration<double, std::milli>(interval).count();
+            };
+            recordMs.push_back(ms(end - start));
+            if (detail)
+                recordings.push_back({ms(uploadStart - start), ms(drawStart - uploadStart), ms(submitStart - drawStart),
+                                      ms(end - submitStart)});
+        }
         held_target.reset();
         slot.frame = submitted;
         VkPresentInfoKHR present{VK_STRUCTURE_TYPE_PRESENT_INFO_KHR};
@@ -981,7 +1004,7 @@ struct App {
             throw std::runtime_error("Cannot create the window");
         scale = GetDpiForWindow(window) / 96.f;
         if (scripted()) scale = 1;
-        resize(screenshots ? screenshotSize : scripted() ? Size{960, 640} : Size{1180, 800});
+        resize(screenshots ? screenshotSize : scripted() ? replaySize : Size{1180, 800});
         open_device();
         ShowWindow(window, scripted() ? SW_SHOWNOACTIVATE : SW_SHOWNORMAL);
     }
@@ -1116,6 +1139,19 @@ int main(int argc, char** argv) {
             app.screenshots = mode == "--screenshots";
             app.independent = mode == "--smoke-independent";
             app.smoke = app.screenshots || app.independent || mode == "--smoke";
+            if (app.profiling) {
+                for (int i = 2; i < argc; ++i) {
+                    const std::string_view option = argv[i];
+                    if (option == "--1080p")
+                        app.replaySize = {1920, 1080};
+                    else if (option == "--independent")
+                        app.independent = true;
+                    else if (option == "--trace")
+                        app.trace = true;
+                    else
+                        throw std::runtime_error("Expected --1080p, --independent or --trace");
+                }
+            }
             app.run();
             require(app.failure.empty(), app.failure);
         }
