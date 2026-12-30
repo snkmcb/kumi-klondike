@@ -14,6 +14,14 @@ The Windows build uses [Kumihimo v0.12.1](https://github.com/animu-sphere/kumihi
 
 [Kumihimo #753](https://github.com/animu-sphere/kumihimo/issues/753) (withdrawn, closed) proposed a shared presentation adapter. The [UI portability requirement](architecture.md) already holds for this experiment. Both paths use the same HUD and dialog sources in `ui/` and `src/ui/`. The Vulkan annotations in [felt.slang](../src/platform/windows/felt.slang) belong to the game renderer. Both paths use Vulkan, so portability across graphics APIs remains unverified.
 
+## HUD appearance
+
+On Kumihimo v0.12.1 (`c1327263`), [the HUD](../src/ui/hud.cpp) reads the bound switches before and after input dispatch. When either changes, it starts with the selected palette and applies the size settings in one `Change::theme` update. Starting with a fresh palette lets the [style defaults](../ui/hud.style.kumihimo) take effect again when Large HUD is turned off. Keep the view mounted so the focused switch and open dialog survive the update.
+
+The bar text uses authored size tokens. Buttons and dialog titles use the runtime's UI and heading font roles. Increasing both sets of sizes and the button padding keeps the visible controls and their hit regions together. The dialog panel allows up to 440 logical units for the enlarged one-line record. Card geometry and the host's DPI conversion stay unchanged.
+
+The [interaction test](../tests/interaction.cpp) exercises all four combinations at 800 × 600, 880 × 608, 960 × 640 and 1100 × 760. It matches the painted Pause rectangle to inspection, clicks inside the added width after resize and checks focus and restart with keyboard and simulated XInput. The [typography test](../tests/typography.cpp) checks both sizes with placeholder and Noto Sans text. These checks passed on Windows with MSVC. The documented theme API covered this case without a workaround or upstream request.
+
 ## HUD text shaping
 
 The [optional typography check](development.md#compare-hud-text-shaping) uses Kumihimo v0.12.1 with HarfBuzz 10.2.0 and FreeType 2.13.3. The host supplies a borrowed `TextShaper` when mounting the HUD. No view or style changes are needed to compare fonts.

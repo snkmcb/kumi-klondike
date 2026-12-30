@@ -8,10 +8,6 @@ Move an entry to [current tasks](current.md) when work begins. Follow the [task 
 
 Check OS and device behavior beyond simulated input. Record results for a physical XInput controller, disconnection and reconnection, focus loss and recovery, and moving between monitors with different DPI settings. Identify any untested cases.
 
-### KL-005 — HUD themes and UI scale
-
-Let players adjust HUD appearance and scale. Add regression tests across multiple viewport sizes showing that drawing and hit testing stay aligned and that dialogs and focus still work after changes.
-
 ## P2
 
 ### KL-008 — Broader performance measurements
