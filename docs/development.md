@@ -61,6 +61,12 @@ try {
 
 Inspect the two PPMs in the temporary directory. Repeat with `--smoke-independent` in a separate directory to exercise the felt shaders. The CPack Game component includes the executable, both UI files, compiled shaders, the project license, Kumihimo license and third-party notices. It uses system fonts and relies on the installed Windows and graphics runtimes.
 
+## Update the Windows icon
+
+The game builds from the checked-in [ICO](../src/platform/windows/resources/klondike.ico). To change it, edit the [regular SVG](../src/platform/windows/resources/klondike.svg) and the [simplified SVG](../src/platform/windows/resources/klondike-small.svg) for sizes up to 32 pixels. With Python and `resvg-py==0.6.0` installed, run `python src/platform/windows/resources/render_icon.py` and include the generated ICO with the artwork.
+
+Keep the 32 pixel entry PNG-encoded. The HUD reads that entry from the executable for the emblem beside KUMI KLONDIKE. Inspect the small sizes on light and dark backgrounds. Rebuild the package, extract it into a fresh directory and check the executable in Explorer and the running game in the title bar, taskbar and Alt+Tab. [Refresh the README captures](#refresh-the-readme-screenshots) to check the in-game emblem.
+
 ## Run the rules in isolation
 
 A C++20 compiler and CMake are sufficient. This configuration skips all dependency downloads. It is the default outside Windows.
@@ -105,7 +111,7 @@ The same test exercises [English and Japanese labels](integration.md#switching-h
 
 ### Compare Vulkan renderers
 
-Run `cmake --build build/win --config Release --target compare-renderers` on the same desktop used for smoke testing. The target runs `--smoke` and `--smoke-independent` with synchronization validation. Both use seed 42, full motion and 100% initial scale. The second run draws the felt with the host's [Slang shader](../src/platform/windows/felt.slang). Normal play uses the shared renderer.
+Run `cmake --build build/win --config Release --target compare-renderers` on the same desktop used for smoke testing. The target runs `--smoke` and `--smoke-independent` with synchronization validation. Both use seed 42, full motion and 100% initial scale. The second run draws the felt with the host's [Slang shader](../src/platform/windows/render/felt.slang). Normal play uses the shared renderer.
 
 The target compares both PPM pairs byte for byte under `build/win/composition/{shared,independent}/`. Inspect the focused first column at 960 × 640 and the paused board at 1100 × 760. After the captures, both runs send synthetic `WM_DPICHANGED` messages. At 125% they check the 880 × 608 logical viewport, hint and board focus, then click Pause. Back at 100% they check the 960 × 640 viewport and Resume focus, then click Resume. See [display scaling](integration.md#display-scaling) for the limits of this test. See the [composition results](integration.md#independent-felt-pipeline) for device coverage.
 
@@ -113,7 +119,7 @@ The target compares both PPM pairs byte for byte under `build/win/composition/{s
 
 Run `.\build\win\Release\klondike.exe --benchmark` from the repository root with a desktop session and a graphics queue that supports Vulkan timestamps. Leave the window at its initial size (960 × 640 by default). The host uses 100% scale, full motion and a fixed 1/60 second step. It skips validation and forces a submission even when the picture stays the same.
 
-The [input script](../src/platform/windows/benchmark.hpp) starts with seed 42. Each 30-frame cycle draws a card, requests a hint, pauses, resumes and undoes the draw. The interaction test runs the same sequence without a GPU and checks modal focus, command availability and board restoration. Use the same C++ standard library for comparisons because `std::shuffle` can produce different deals across implementations.
+The [input script](../src/platform/windows/verification/benchmark.hpp) starts with seed 42. Each 30-frame cycle draws a card, requests a hint, pauses, resumes and undoes the draw. The interaction test runs the same sequence without a GPU and checks modal focus, command availability and board restoration. Use the same C++ standard library for comparisons because `std::shuffle` can produce different deals across implementations.
 
 The first 30 frames warm up the renderer and are excluded from every measurement. Choose one run length per invocation.
 
@@ -185,4 +191,4 @@ The target builds the current game, opens a window briefly and reads four 1200 �
 
 Inspect [gameplay](screenshots/gameplay.png) for legible card corners, the selected five of hearts and the highlighted six of spades. Check the [pause screen](screenshots/paused.png) for a centered dialog, visible Resume focus, matching score and time and an Enter fullscreen button below Large HUD. After Resume, check the [Undo notice](screenshots/undo.png) for “Move undone” in the bottom bar with the same theme and HUD size. Check [Card actions](screenshots/card-menu.png) beside the ten of diamonds with Select focused and Move to foundation disabled. Include changed PNGs in the same pull request as the visual change. Keep these paths stable so links continue to work.
 
-The [capture scenario](../src/platform/windows/screenshots.cpp) uses a fixed deal, pointer events and scripted game time. After the gameplay capture it uses keyboard input to enable Night theme and Large HUD and return focus to Resume. Normal games still use shuffled decks and real time. Update the scenario and README alt text together if the featured interaction changes. Fonts and drivers can affect pixels across machines.
+The [capture scenario](../src/platform/windows/verification/screenshots.cpp) uses a fixed deal, pointer events and scripted game time. After the gameplay capture it uses keyboard input to enable Night theme and Large HUD and return focus to Resume. Normal games still use shuffled decks and real time. Update the scenario and README alt text together if the featured interaction changes. Fonts and drivers can affect pixels across machines.

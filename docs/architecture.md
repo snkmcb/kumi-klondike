@@ -15,6 +15,18 @@ Keep authored UI portable. Views, styles, UI logic and UI effects should use Kum
 | [cmake/](../cmake/) | Dependency configuration and formatting targets |
 | [licenses/](../licenses/) | Third-party license texts |
 
+## Windows host
+
+Start with [main.cpp](../src/platform/windows/main.cpp) for command-line options and the player profile. [application.cpp](../src/platform/windows/application.cpp) runs the message pump and advances the table. The application releases the renderer before destroying its window so the Vulkan surface never outlives the native window.
+
+| Directory | Responsibility |
+| --- | --- |
+| [window](../src/platform/windows/window/) | Window creation, native input, controller polling, DPI and fullscreen transitions |
+| [render](../src/platform/windows/render/) | Vulkan device, swapchain, frame submission, GPU readback, card atlas and optional felt pass |
+| [storage](../src/platform/windows/storage/) | Executable-relative assets and persistent player profile |
+| [resources](../src/platform/windows/resources/) | Embedded Windows icon, SVG sources and icon generator |
+| [verification](../src/platform/windows/verification/) | Scripted window checks, screenshot scenes and benchmark replay |
+
 ## Build boundaries
 
 - `klondike_rules` is a header-only C++20 target. It owns no platform, rendering or UI types.

@@ -10,6 +10,8 @@ struct Appearance {
 };
 
 struct Hud {
+    static constexpr kumihimo::ImageHandle emblem{65};
+    static constexpr unsigned emblemSize = 32;
     // A supplied shaper must outlive the HUD.
     explicit Hud(kumihimo::Size viewport, kumihimo::TextShaper* shaper = nullptr);
     void guidance(std::string message);

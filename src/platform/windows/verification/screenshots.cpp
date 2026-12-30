@@ -1,5 +1,5 @@
 #include "screenshots.hpp"
-#include "drawing_session.hpp"
+#include "platform/windows/render/drawing_session.hpp"
 #include <algorithm>
 #include <utility>
 

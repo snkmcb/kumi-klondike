@@ -1,9 +1,9 @@
 #include "presentation/table.hpp"
 #include "presentation/card_atlas.hpp"
-#include "platform/windows/gamepad.hpp"
-#include "platform/windows/benchmark.hpp"
+#include "platform/windows/window/gamepad.hpp"
+#include "platform/windows/verification/benchmark.hpp"
 #include "ui/diagnostics.hpp"
-#include "platform/windows/profile.hpp"
+#include "platform/windows/storage/profile.hpp"
 #include <fstream>
 #include <iostream>
 #include <sstream>
@@ -306,9 +306,22 @@ void appearanceTest() {
             if (auto rect = std::get_if<DrawRect>(&command); rect && rect->rect == box) return rect->color;
         throw std::runtime_error("No button fill at inspected bounds");
     };
+    auto checkTitle = [&] {
+        auto mark = box("emblem"), title = box("title"), stats = box("scoreboard");
+        require(mark.origin.x + mark.size.width < title.origin.x &&
+                    title.origin.x + title.size.width < stats.origin.x &&
+                    stats.origin.x + stats.size.width < box("pause").origin.x,
+                "Overlapping title bar");
+        for (const auto& command : t.hud.runtime.frame().commands)
+            if (auto image = std::get_if<DrawImage>(&command);
+                image && image->image == app::Hud::emblem && image->rect == mark)
+                return;
+        throw std::runtime_error("Missing HUD emblem");
+    };
     for (Size viewport : {Size{800, 600}, Size{880, 608}, Size{960, 640}, Size{1100, 760}}) {
         t.screen(viewport);
         auto stock = t.area(klondike::stock);
+        checkTitle();
         auto normal = box("pause");
         auto color = paint(normal);
         activate("pause");
@@ -321,6 +334,7 @@ void appearanceTest() {
         t.screen(viewport);
         require(t.stopped && !app::take(t.hud.runtime.semantic("undo")).enabled, "Lost modal routing");
         activate("resume");
+        checkTitle();
         auto large = box("pause");
         auto undo = box("undo");
         activate("undo");

@@ -2,11 +2,23 @@
 
 Use the [upstream reporting workflow](../AGENTS.md#report-findings-to-kumihimo) for new findings. Keep the reproduction, workaround, report status and upstream link together.
 
+## Static artwork in the HUD
+
+The [HUD](../ui/hud.kumihimo) pairs the card emblem with KUMI KLONDIKE. With Kumihimo v0.12.3 the host can bind a static image once before mounting the view. The [HUD runtime](../src/ui/hud.cpp) binds a logical handle to an [external texture slot](https://github.com/animu-sphere/kumihimo/blob/2a354a5d/include/kumihimo/ui/runtime.hpp). The view uses `ExternalTextureView` so the icon participates in row layout and modal dimming. The [Windows decoder](../src/platform/windows/render/emblem.cpp) reads the 32 pixel PNG from the executable's icon group. The renderer uploads it alongside the card atlas and retains both images until shutdown.
+
+The interaction test checks the emitted image and spacing between the icon, title, score and Pause at four viewport sizes with both HUD sizes. No upstream change is needed.
+
 ## Holding Stop during timed play
 
 With Kumihimo v0.12.3 (`2a354a5`), a button claims the pointer press and activates on release. A host that advances its simulation until the command arrives can therefore take extra turns while a player holds Stop. The table suspends automatic steps on a claimed press and resolves the command on release. An unclaimed board press ends automatic play immediately. The HUD projects the timer state through a single button label.
 
 The interaction test holds Stop for two simulated seconds at 800 × 600 with Large HUD, checks the board and verifies the semantic name returns to Auto. This uses the documented dispatch boundary and needs no upstream change.
+
+## Windows host and application icon
+
+With Kumihimo v0.12.3, the [window](../src/platform/windows/window/window.cpp) owns native input and the [renderer](../src/platform/windows/render/vulkan_renderer.cpp) computes the effective scale from the swapchain extent. Pointer conversion uses that same scale. After separating the host, both Vulkan paths passed the scripted DPI and fullscreen checks on an RTX A5000. Each pair of smoke captures matched its pre-split baseline byte for byte.
+
+The game uses a woven diamond inspired by the [Kumihimo braid](https://github.com/animu-sphere/kumihimo/blob/2a354a5d/docs/assets/README.md) and its own navy card back. The executable embeds the icon and the window class selects both native sizes. At 96 DPI the extracted Release package exposed 32 and 16 pixel icons through both shell extraction and the live window class. Other display scales and the actual taskbar and Alt+Tab presentation remain unverified. This belongs to the Windows host and needs no upstream change.
 
 ## Windows package relocation
 
@@ -16,9 +28,9 @@ The [Release ZIP check](development.md#package-for-windows) passed on an RTX A50
 
 ## Baseline
 
-The Windows build uses [Kumihimo v0.12.3](https://github.com/animu-sphere/kumihimo/tree/2a354a5d019c81770132a2d6f0960b43a7f0bbd4). The Win32 and Vulkan host in [main.cpp](../src/platform/windows/main.cpp) adapts the upstream Game UI window example under [Apache 2.0](../licenses/Kumihimo.txt). The build also includes the settings starter's Win32 glyph rasterizer. These example paths tie the host to a source checkout.
+The Windows build uses [Kumihimo v0.12.3](https://github.com/animu-sphere/kumihimo/tree/2a354a5d019c81770132a2d6f0960b43a7f0bbd4). The Win32 and Vulkan host in [src/platform/windows/](../src/platform/windows/) adapts the upstream Game UI window example under [Apache 2.0](../licenses/Kumihimo.txt). The build also includes the settings starter's Win32 glyph rasterizer. These example paths tie the host to a source checkout.
 
-[Kumihimo #753](https://github.com/animu-sphere/kumihimo/issues/753) (withdrawn, closed) proposed a shared presentation adapter. The [UI portability requirement](architecture.md) already holds for this experiment. Both paths use the same HUD and dialog sources in `ui/` and `src/ui/`. The Vulkan annotations in [felt.slang](../src/platform/windows/felt.slang) belong to the game renderer. Both paths use Vulkan, so portability across graphics APIs remains unverified.
+[Kumihimo #753](https://github.com/animu-sphere/kumihimo/issues/753) (withdrawn, closed) proposed a shared presentation adapter. The [UI portability requirement](architecture.md) already holds for this experiment. Both paths use the same HUD and dialog sources in `ui/` and `src/ui/`. The Vulkan annotations in [felt.slang](../src/platform/windows/render/felt.slang) belong to the game renderer. Both paths use Vulkan, so portability across graphics APIs remains unverified.
 
 ## HUD appearance
 
@@ -63,7 +75,7 @@ The [typography regression](../tests/typography.cpp) now requires the rendered r
 
 [game.hpp](../src/game/game.hpp) contains the deck, rules, validation and undo snapshots. It has no UI or platform dependencies. [table.cpp](../src/presentation/table.cpp) converts input into moves. [hud.cpp](../src/ui/hud.cpp) projects score, elapsed time and dialog state into a [Kumihimo view](../ui/hud.kumihimo). The host updates game state after command dispatch returns. Game time stops during a pause while the UI runtime keeps advancing.
 
-The game owns sprite positions and hit testing. [card_atlas.cpp](../src/platform/windows/card_atlas.cpp) generates a single 2048-square BGRA atlas with GDI+ and installed Segoe UI fonts. The host binds it once as image 64, separate from the per-frame glyph pages. The first frame fence protects the upload buffer. The atlas stays bound across swapchain changes and is destroyed after the device becomes idle.
+The game owns sprite positions and hit testing. [card_atlas.cpp](../src/platform/windows/render/card_atlas.cpp) generates a single 2048-square BGRA atlas with GDI+ and installed Segoe UI fonts. The host binds it once as image 64, separate from the per-frame glyph pages. The first frame fence protects the upload buffer. The atlas stays bound across swapchain changes and is destroyed after the device becomes idle.
 
 By default the host emits board primitives and textured quads before the HUD commands in one draw list. Kumihimo's Vulkan backend handles batching and its Slang shaders draw both layers in the same render pass.
 
@@ -102,7 +114,7 @@ On v0.12.3 (`2a354a5d`, Windows x64 Release), the [interaction test](../tests/in
 
 ## Pause settings and records
 
-On Kumihimo v0.12.3 (`2a354a5d`), the [Windows host](../src/platform/windows/profile.cpp) reads a versioned profile before opening the window. As in the [settings starter](https://github.com/animu-sphere/kumihimo/blob/2a354a5d/examples/settings-starter/main.cpp), the host restores the switch signals in a runtime update. Restoring the signals bypasses input dispatch, so the [HUD](../src/ui/hud.cpp) also applies the matching theme in that update. The table owns the numeric records. Only the formatted label enters the view.
+On Kumihimo v0.12.3 (`2a354a5d`), the [Windows host](../src/platform/windows/storage/profile.cpp) reads a versioned profile before opening the window. As in the [settings starter](https://github.com/animu-sphere/kumihimo/blob/2a354a5d/examples/settings-starter/main.cpp), the host restores the switch signals in a runtime update. Restoring the signals bypasses input dispatch, so the [HUD](../src/ui/hud.cpp) also applies the matching theme in that update. The table owns the numeric records. Only the formatted label enters the view.
 
 Normal exit writes changed values to a temporary file and replaces the previous profile after the stream closes successfully. Missing or invalid data leaves the player with default settings and no wins. Scripted runs skip the profile. The interaction test checks restoration and the rendered label. Four Windows x64 Release launches with an isolated local data directory verified first use, two restarts retaining 12 wins and a best time of 03:05 while toggling all three switches, and recovery after replacing the file with invalid text. Rules, interaction, typography and Vulkan smoke checks passed on the pinned revision. This is host storage logic and needs no upstream change.
 
@@ -120,7 +132,7 @@ The [modal guide](https://github.com/animu-sphere/kumihimo/blob/92d21c03/docs/gu
 
 ## Gamepad navigation
 
-Players use the same board focus with a keyboard or controller. The [Windows adapter](../src/platform/windows/gamepad.hpp) polls one XInput slot while the window is in the foreground. Losing focus or disconnecting resets held input. When no device is available the host scans at most once per second.
+Players use the same board focus with a keyboard or controller. The [Windows adapter](../src/platform/windows/window/gamepad.hpp) polls one XInput slot while the window is in the foreground. Losing focus or disconnecting resets held input. When no device is available the host scans at most once per second.
 
 The [Vulkan menu navigator](https://github.com/animu-sphere/kumihimo/blob/2a354a5d/examples/vulkan-menu/host/gamepad.hpp) handles stick thresholds, directional repeat and A/B press edges. The table routes dialog activation and cancellation with `CommandSource::gamepad`. Undo, New Game and Hint use local X/Y/RB press edges during play.
 
@@ -144,7 +156,7 @@ On v0.12.2 (`321a7ccb`), we repeated both scenarios once in the unmodified Relea
 
 ## Borderless fullscreen
 
-F11 changes the Win32 frame and placement while keeping the same window, Vulkan surface and Kumihimo runtime. The [host](../src/platform/windows/main.cpp) defers rendering during intermediate size messages. It sends `PointerCancel` before releasing native capture because [table resize](../src/presentation/table.cpp) clears a board drag but does not end a pending HUD press.
+F11 changes the Win32 frame and placement while keeping the same window, Vulkan surface and Kumihimo runtime. The [host](../src/platform/windows/window/window.cpp) defers rendering during intermediate size messages. It sends `PointerCancel` before releasing native capture because [table resize](../src/presentation/table.cpp) clears a board drag but does not end a pending HUD press.
 
 The Pause button sends `window.fullscreen`. The host consumes the request after input dispatch so a window resize cannot interrupt Kumihimo's command callback. Both F11 and the button call the same host operation. The host then updates the button label while keeping its ID stable so keyboard and gamepad users can reverse the change without navigating again.
 
@@ -154,7 +166,7 @@ Both [Vulkan paths](development.md#compare-vulkan-renderers) passed with synchro
 
 ## Display scaling
 
-Players should be able to move the game to another display, pause there and resume on the original display. The [Windows smoke script](../src/platform/windows/main.cpp) follows the [Kumihimo Vulkan menu example](https://github.com/animu-sphere/kumihimo/blob/2a354a5d/examples/vulkan-menu/main.cpp) and sends `WM_DPICHANGED` to the window. Windows still draws the window frame at the actual monitor DPI, so the script uses that DPI to calculate the suggested outer rectangle.
+Players should be able to move the game to another display, pause there and resume on the original display. The [Windows smoke script](../src/platform/windows/verification/smoke.cpp) follows the [Kumihimo Vulkan menu example](https://github.com/animu-sphere/kumihimo/blob/2a354a5d/examples/vulkan-menu/main.cpp) and sends `WM_DPICHANGED` to the window. Windows still draws the window frame at the actual monitor DPI, so the script uses that DPI to calculate the suggested outer rectangle.
 
 At 120 DPI the 1100 × 760 client area becomes 880 × 608 logical units. The script checks the hint and first column focus, then clicks Pause. It returns to 96 DPI with a 960 × 640 client area and checks that Resume retains focus and responds to a click. For each click, the script converts a point two logical units inside the inspected left edge to a client pixel using the expected scale. The host converts the pixel center back using its live scale. Keeping these scales independent helps catch stale input mapping.
 
@@ -213,7 +225,7 @@ GPU mean and p95 rose at 1080p on both paths. The independent pass had a lower G
 
 All eight CPU table maxima occurred when opening Pause (phase 16). The recording peaks followed a different pattern. Across 28,800 frames, 137 recording intervals exceeded 10 ms, often separated by 180–183 frames. Queue submission took less than 0.160 ms on every one of those frames. The initial trace split out only submission. Frame order, phase and all three summaries were checked against the traces.
 
-A follow-up shared run at 960 × 640 used the additional preparation, upload and draw timers now in `--trace`. The [host glyph upload loop](../src/platform/windows/main.cpp) accounted for the largest share of all 16 recording intervals above 10 ms. At frame 2189, preparation took 0.063 ms, upload 19.597 ms, drawing 1.174 ms and submission 0.037 ms. The GPU interval was 0.717 ms.
+A follow-up shared run at 960 × 640 used the additional preparation, upload and draw timers now in `--trace`. The [host glyph upload loop](../src/platform/windows/render/vulkan_renderer.cpp) accounted for the largest share of all 16 recording intervals above 10 ms. At frame 2189, preparation took 0.063 ms, upload 19.597 ms, drawing 1.174 ms and submission 0.037 ms. The GPU interval was 0.717 ms.
 
 Upload here measures CPU time allocating staging and image memory, expanding coverage, recording copies and binding pages. The trace cannot distinguish these operations or thread scheduling. Profile those calls individually before changing page reuse or filing a Kumihimo issue. No runtime defect was established.
 
