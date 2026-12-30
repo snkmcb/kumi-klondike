@@ -76,7 +76,7 @@ if(KLONDIKE_APP)
       "${comparison}/shared/klondike-2.ppm" "${comparison}/independent/klondike-2.ppm"
     DEPENDS klondike VERBATIM)
 
-  # Publish only after both captures and Vulkan validation succeed.
+  # Publish only after all captures and Vulkan validation succeed.
   set(capture_dir "${CMAKE_CURRENT_BINARY_DIR}/screenshots")
   set(docs_dir "${CMAKE_CURRENT_SOURCE_DIR}/docs/screenshots")
   add_custom_target(screenshots
@@ -84,7 +84,8 @@ if(KLONDIKE_APP)
     COMMAND "${CMAKE_COMMAND}" -E chdir "${capture_dir}" "$<TARGET_FILE:klondike>" --screenshots
     COMMAND "${CMAKE_COMMAND}" -E make_directory "${docs_dir}"
     COMMAND "${CMAKE_COMMAND}" -E copy_if_different
-      "${capture_dir}/gameplay.png" "${capture_dir}/paused.png" "${capture_dir}/undo.png" "${docs_dir}"
+      "${capture_dir}/gameplay.png" "${capture_dir}/paused.png" "${capture_dir}/undo.png"
+      "${capture_dir}/card-menu.png" "${docs_dir}"
     DEPENDS klondike
     VERBATIM)
 endif()

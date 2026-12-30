@@ -22,6 +22,11 @@ Hud::Hud(Size viewport, TextShaper* shaper) : runtime({.viewport = viewport, .te
     bindAction("game.undo", "Undo", Action::undo);
     bindAction("game.hint", "Hint", Action::hint);
     bindAction("game.pause", "Pause", Action::pause);
+    // Only the table can hit-test sprites. Ignore automatic open requests from the screen anchor.
+    bindAction("card.open", "Card actions", Action::none);
+    bindAction("card.select", "Select", Action::selectCard);
+    bindAction("card.build", "Move to foundation", Action::toFoundation);
+    bindAction("card.close", "Cancel", Action::dismiss);
     auto view = take(ui::Runtime::load_view(readSource("hud.kumihimo"), "hud.kumihimo",
                                             [](std::string_view file) -> std::optional<std::string> {
                                                 if (file != "hud.style.kumihimo") return std::nullopt;
@@ -33,6 +38,18 @@ Hud::Hud(Size viewport, TextShaper* shaper) : runtime({.viewport = viewport, .te
 
 void Hud::bindAction(std::string id, std::string label, Action action) {
     take(runtime.command(std::move(ui::Command(id, label).run([this, action](ui::Change&) { pending = action; }))));
+}
+
+void Hud::cardMenu(Point at, bool canBuild) {
+    take(runtime.update([&](ui::Change& c) {
+        c.set(anchor, at);
+        c.set(blocked, !canBuild);
+        c.set(menu, true);
+    }));
+}
+
+void Hud::closeMenu() {
+    if (menuOpen()) take(runtime.update([&](ui::Change& c) { c.set(menu, false); }));
 }
 
 void Hud::guidance(std::string message) {

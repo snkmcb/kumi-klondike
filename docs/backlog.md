@@ -10,10 +10,6 @@ Paused because the [USB DualSense](integration.md#usb-dualsense-experiment) expo
 
 ## P2
 
-### KL-010 — Context menus
-
-Anchor actions to a card. Check positioning as the card moves and near viewport edges, input ownership and dismissal by keyboard and gamepad.
-
 ### KL-011 — Persistent settings and records
 
 Retain preferences and results between sessions. Verify restoration after restart, defaults, recovery from corrupt data and the values shown in the HUD.
