@@ -67,6 +67,12 @@ The game builds from the checked-in [ICO](../src/platform/windows/resources/klon
 
 Keep the 32 pixel entry PNG-encoded. The HUD reads that entry from the executable for the emblem beside KUMI KLONDIKE. Inspect the small sizes on light and dark backgrounds. Rebuild the package, extract it into a fresh directory and check the executable in Explorer and the running game in the title bar, taskbar and Alt+Tab. [Refresh the README captures](#refresh-the-readme-screenshots) to check the in-game emblem.
 
+## Refresh the social preview
+
+The [1280 × 640 PNG](assets/social-preview.png) is the upload image for GitHub. The [editable SVG](assets/social-preview.svg) references the Windows icon and the [gameplay screenshot](screenshots/gameplay.png) by relative path. On Windows with Georgia Bold, Segoe UI Semibold and `resvg-py==0.6.0` installed, run `python docs/assets/render_social.py` from the repository root after changing either source.
+
+The SVG positions each title letter individually. Check the gaps between the serifs at thumbnail size. Preview the center 1024 × 512 pixels to simulate losing 10% on every edge. The cards can extend beyond the frame. Keep the emblem, game name and description inside the crop.
+
 ## Run the rules in isolation
 
 A C++20 compiler and CMake are sufficient. This configuration skips all dependency downloads. It is the default outside Windows.
