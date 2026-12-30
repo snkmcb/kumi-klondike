@@ -3,6 +3,7 @@ import "hud.style.kumihimo"
 view Klondike {
     input stats: string
     input mode: string
+    input notice: string
     input paused: bool
     input won: bool
     input session: string
@@ -37,8 +38,18 @@ view Klondike {
             Row {
                 style: Bar
                 height: 68
+                pointer_through: true
                 Button { id: deal  label: "New Game"  style: Control  on activate: game.new }
-                Text { text: mode  style: Mode }
+                if notice == "" {
+                    Text { text: mode  style: Mode  pointer_through: true }
+                } else {
+                    Text {
+                        id: feedback
+                        pointer_through: true
+                        style: Feedback
+                        text: notice
+                    }
+                }
                 Row {
                     gap: 16
                     Button { id: hint  label: "Hint"  style: Control  on activate: game.hint }

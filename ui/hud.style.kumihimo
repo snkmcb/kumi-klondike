@@ -43,6 +43,14 @@ style Mode {
     font_size: token(body_size)
 }
 
+style Feedback {
+    padding: 6 14
+    corner_radius: 8
+    background: token(mint)
+    color: token(bar_fill)
+    font_size: token(body_size)
+}
+
 style Control {
     padding: token(button_inset)
     corner_radius: 8

@@ -23,7 +23,7 @@ You can undo or start another move while cards are moving or turning over. Turn 
 - Build tableau columns downward in alternating colors. Only kings or runs beginning with a king can fill an empty column. Exposed cards turn over automatically.
 - Build each foundation upward by suit from ace through king. You can move the top card back to the tableau. Place all 52 cards on the foundations to win. Random deals can be unwinnable.
 - Each card on a foundation is worth 10 points. Each revealed tableau card earns 5 points. Moving a card off a foundation removes its 10 points.
-- **Undo** or **Ctrl+Z** restores the previous board and score, including any automatic flip. Draws and recycling each count as one action.
+- **Undo** or **Ctrl+Z** restores the previous board and score, including any automatic flip. Draws and recycling each count as one action. The bottom bar shows “Move undone” or “Nothing to undo” for five seconds. A hint replaces the message immediately.
 - **Pause** or **Esc** pauses play. Click **Resume** or press **Esc** to continue. Time runs from the first successful action to victory, excluding pauses and time minimized. Undo leaves the clock running.
 - **New Game** or **Ctrl+N** immediately replaces the current deal and clears undo history during play.
 
