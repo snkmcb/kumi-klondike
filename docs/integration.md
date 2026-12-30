@@ -10,7 +10,7 @@ The [Release ZIP check](development.md#package-for-windows) passed on an RTX A50
 
 ## Baseline
 
-The Windows build uses [Kumihimo v0.12.1](https://github.com/animu-sphere/kumihimo/tree/c1327263ed5a143db5814992a8b9f98af2536539). The Win32 and Vulkan host in [main.cpp](../src/platform/windows/main.cpp) adapts the upstream Game UI window example under [Apache 2.0](../licenses/Kumihimo.txt). The build also includes the settings starter's Win32 glyph rasterizer. These example paths tie the host to a source checkout.
+The Windows build uses [Kumihimo v0.12.2](https://github.com/animu-sphere/kumihimo/tree/321a7ccbdab32474dda85518a2336e3383de598b). The Win32 and Vulkan host in [main.cpp](../src/platform/windows/main.cpp) adapts the upstream Game UI window example under [Apache 2.0](../licenses/Kumihimo.txt). The build also includes the settings starter's Win32 glyph rasterizer. These example paths tie the host to a source checkout.
 
 [Kumihimo #753](https://github.com/animu-sphere/kumihimo/issues/753) (withdrawn, closed) proposed a shared presentation adapter. The [UI portability requirement](architecture.md) already holds for this experiment. Both paths use the same HUD and dialog sources in `ui/` and `src/ui/`. The Vulkan annotations in [felt.slang](../src/platform/windows/felt.slang) belong to the game renderer. Both paths use Vulkan, so portability across graphics APIs remains unverified.
 
@@ -81,7 +81,25 @@ The [modal guide](https://github.com/animu-sphere/kumihimo/blob/92d21c03/docs/gu
 
 Players use the same board focus with a keyboard or controller. The [Windows adapter](../src/platform/windows/gamepad.hpp) polls one XInput slot while the window is in the foreground. Losing focus or disconnecting resets held input. When no device is available the host scans at most once per second.
 
-The [Vulkan menu navigator](https://github.com/animu-sphere/kumihimo/blob/92d21c03/examples/vulkan-menu/host/gamepad.hpp) handles stick thresholds, directional repeat and A/B press edges. The table routes dialog activation and cancellation with `CommandSource::gamepad`. Undo and New Game use local X/Y press edges during play. The example covers the navigation policy without a change to Kumihimo.
+The [Vulkan menu navigator](https://github.com/animu-sphere/kumihimo/blob/321a7ccb/examples/vulkan-menu/host/gamepad.hpp) handles stick thresholds, directional repeat and A/B press edges. The table routes dialog activation and cancellation with `CommandSource::gamepad`. Undo, New Game and Hint use local X/Y/RB press edges during play.
+
+### USB DualSense experiment
+
+At Klondike `626be14`, Windows recognized the USB DualSense (054c:0ce6) as a HID game controller. WinMM reported the D-pad, left stick, face buttons and R1, returned `JOYERR_UNPLUGGED` during disconnection and detected Cross after reconnection. All four `XInputGetState` slots returned `ERROR_DEVICE_NOT_CONNECTED` (1167) throughout. The normal game cannot read this device in that configuration.
+
+A temporary x64 Release build on Windows build 26300 used Kumihimo v0.12.1 (`c1327263`) and the Vulkan menu's [DirectInput adapter](https://github.com/animu-sphere/kumihimo/blob/c1327263/examples/vulkan-menu/host/directinput.hpp). We replaced XInput polling with `DirectInputDevice::read`, normalized the POV and stick with `dualsense_sample` and mapped Cross, Circle, Square, Triangle and R1 to A, B, X, Y and RB. The existing gamepad update handled those samples. This experiment did not change the shipped controls.
+
+- Holding Cross for 2 s drew once (stock 24 to 23). Square restored 24. Two R1 presses showed and cleared the hint. Triangle's New Game action was not tested.
+- Holding D-pad right moved focus immediately, repeated after 402 ms and continued at 120–128 ms intervals. The left stick moved focus back with the first repeat after 406 ms.
+- Separate Circle presses paused and resumed play with board focus retained.
+
+### Held Circle on reconnect and refocus
+
+**Resolved in v0.12.2.** [Kumihimo #757](https://github.com/animu-sphere/kumihimo/issues/757) closed with [#758](https://github.com/animu-sphere/kumihimo/pull/758) at [48aa71e5](https://github.com/animu-sphere/kumihimo/commit/48aa71e5e4dfee55c1d3640e92baea963bbb700f). DirectInput can return a stale or neutral state immediately after acquisition. The [menu adapter](https://github.com/animu-sphere/kumihimo/blob/321a7ccb/examples/vulkan-menu/host/directinput.hpp) now withholds samples for 250 ms so the navigator can recognize an already held button. A press that starts during this interval also counts as held. The game's XInput path is unchanged.
+
+On v0.12.1, the unmodified menu emitted Cancel before Circle was released on both USB reconnect and Alt+Tab return. The temporary Klondike build read a neutral state followed by Circle 117 ms later on reconnect and 3–5 ms later on refocus. The reconnect resumed a paused game. Both refocus traces showed a pause, though the tester saw no change on the second attempt.
+
+On v0.12.2 (`321a7ccb`), we repeated both scenarios once in the unmodified Release menu on the same USB DualSense. WinMM confirmed Circle stayed down across each transition. The menu logged no Cancel before release and exactly one for each fresh press. The [upstream smoke test](https://github.com/animu-sphere/kumihimo/blob/321a7ccb/examples/vulkan-menu/main.cpp) models the 117 ms delay and checks that only a fresh press after release produces Cancel.
 
 ## Inspecting HUD controls during replay
 
@@ -123,5 +141,5 @@ The CPU recording interval includes queue submission. Its peak exceeded 24 ms, b
 - [Interaction test](../tests/interaction.cpp) drives the real HUD runtime without a window. It covers transparent input, pause and resume, clock separation, undo, dragging over Pause, resize, all 52 foundation moves, a final score of 625 and a new game.
 - The Vulkan smoke test passed on an NVIDIA RTX A5000 with synchronization validation. The board and paused dialog were inspected at 960 by 640 and 1100 by 760. A simulated 1.25x scale change verified the logical width. Physical monitor transitions and other GPUs remain unverified.
 - The interaction test compares card draw commands before a move and after Undo during travel and reveal. It also changes motion preferences during play. Live Windows settings changes remain unverified.
-- The interaction test also finishes a deal with keyboard input and simulated XInput samples. It checks held buttons on connection and refocus, stick drift and repeat. Physical controllers and live device switching remain unverified.
+- The interaction test also finishes a deal with keyboard input and simulated XInput samples. It checks held buttons on connection and refocus, stick drift and repeat. Physical XInput and live device switching remain unverified. See [gamepad navigation](#gamepad-navigation) for the separate USB DualSense experiment.
 - The [typography test](../tests/typography.cpp) covers CPU shaping and sample glyph rasterization. Vulkan presentation of production fonts and full Japanese UI coverage remain unverified.
