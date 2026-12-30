@@ -221,6 +221,10 @@ struct App {
     settings_native::Glyphs glyphs; // Readable fixed cells for the placeholder text.
     GlyphCache cache{glyphs};
     HWND window = nullptr;
+    WINDOWPLACEMENT placement{sizeof(WINDOWPLACEMENT)};
+    LONG_PTR windowStyle = 0;
+    bool fullscreen = false, switching = false;
+    float dpiScale = 1;
     float scale = 1;
     bool quit = false, minimized = false;
     std::string failure;
@@ -536,6 +540,8 @@ struct App {
         vk(vkGetPhysicalDeviceSurfaceCapabilitiesKHR(physical, surface, &surface_now), "query surface");
         const auto size = surface_now.currentExtent; // Win32 always gives the client area.
         if (!size.width || !size.height) return false;
+        // A fullscreen monitor cannot grow to satisfy the window's minimum tracking size.
+        scale = fullscreen ? std::min({dpiScale, size.width / 800.f, size.height / 600.f}) : dpiScale;
         if (smoke && !(surface_now.supportedUsageFlags & VK_IMAGE_USAGE_TRANSFER_SRC_BIT))
             throw std::runtime_error("The smoke reads frames back, which this surface does not allow");
         destroy_targets();
@@ -877,10 +883,47 @@ struct App {
     void release() {
         if (std::exchange(dragging, false)) ReleaseCapture();
     }
+    RECT monitorBounds() const {
+        MONITORINFO info{sizeof(MONITORINFO)};
+        require(GetMonitorInfoW(MonitorFromWindow(window, MONITOR_DEFAULTTONEAREST), &info), "Cannot locate display");
+        return info.rcMonitor;
+    }
+    // Finish dispatch and release pointer capture before resizing the runtime.
+    void handleWindowRequest() {
+        if (game.hud.consumeFullscreenRequest()) toggleFullscreen();
+    }
+    void toggleFullscreen() {
+        if (dragging) {
+            game.point(PointerCancel{mouse});
+            release();
+        }
+        // Style and placement changes synchronously send intermediate WM_SIZE messages.
+        switching = true;
+        constexpr UINT flags = SWP_FRAMECHANGED | SWP_NOACTIVATE | SWP_NOZORDER;
+        if (!fullscreen) {
+            const auto bounds = monitorBounds();
+            require(GetWindowPlacement(window, &placement), "Cannot save window placement");
+            windowStyle = GetWindowLongPtrW(window, GWL_STYLE);
+            fullscreen = true;
+            const auto style = (windowStyle & ~(WS_OVERLAPPEDWINDOW | WS_MAXIMIZE)) | WS_POPUP;
+            require(SetWindowLongPtrW(window, GWL_STYLE, style) != 0, "Cannot remove window frame");
+            require(SetWindowPos(window, nullptr, bounds.left, bounds.top, bounds.right - bounds.left,
+                                 bounds.bottom - bounds.top, flags),
+                    "Cannot enter fullscreen");
+        } else {
+            fullscreen = false;
+            require(SetWindowLongPtrW(window, GWL_STYLE, windowStyle & ~WS_MAXIMIZE) != 0,
+                    "Cannot restore window frame");
+            require(SetWindowPlacement(window, &placement) &&
+                        SetWindowPos(window, nullptr, 0, 0, 0, 0, flags | SWP_NOMOVE | SWP_NOSIZE),
+                    "Cannot restore window placement");
+        }
+        switching = false;
+        game.hud.setFullscreen(fullscreen);
+        swapchain_stale = true;
+        if (!scripted()) (void)turn(elapsed());
+    }
     LRESULT message(UINT msg, WPARAM wparam, LPARAM lparam) {
-        // Scripted runs own their input.
-        const bool input = (msg >= WM_MOUSEFIRST && msg <= WM_MOUSELAST) || (msg >= WM_KEYFIRST && msg <= WM_KEYLAST);
-        if (scripted() && (input || msg == WM_MOUSELEAVE || msg == WM_CAPTURECHANGED)) return 0;
         switch (msg) {
             case WM_KILLFOCUS:
                 controller.reset();
@@ -919,7 +962,9 @@ struct App {
                 return 0;
             case WM_KEYDOWN: {
                 bool repeat = lparam & (1 << 30);
-                if (GetKeyState(VK_CONTROL) < 0) {
+                if (wparam == VK_F11) {
+                    if (!repeat) toggleFullscreen();
+                } else if (GetKeyState(VK_CONTROL) < 0) {
                     if (!repeat && !game.stopped && !game.game.board().won()) {
                         if (wparam == 'Z') game.act(Action::undo);
                         if (wparam == 'N') game.act(Action::deal);
@@ -945,7 +990,8 @@ struct App {
                 return 0;
             }
             case WM_GETMINMAXINFO: {
-                RECT smallest{0, 0, static_cast<LONG>(800 * scale), static_cast<LONG>(600 * scale)};
+                if (fullscreen) break;
+                RECT smallest{0, 0, static_cast<LONG>(800 * dpiScale), static_cast<LONG>(600 * dpiScale)};
                 AdjustWindowRectExForDpi(&smallest, WS_OVERLAPPEDWINDOW, FALSE, 0, GetDpiForWindow(window));
                 reinterpret_cast<MINMAXINFO*>(lparam)->ptMinTrackSize = {smallest.right - smallest.left,
                                                                          smallest.bottom - smallest.top};
@@ -955,12 +1001,13 @@ struct App {
                 if (minimized) last_frame_at = Clock::now();
                 minimized = wparam == SIZE_MINIMIZED;
                 swapchain_stale = true;
-                if (renderer && !scripted()) (void)turn(elapsed()); // The main loop rests while the window is dragged.
+                if (renderer && !scripted() && !switching) (void)turn(elapsed());
                 return 0;
             case WM_DPICHANGED: {
                 if (screenshots) return 0;
-                scale = LOWORD(wparam) / 96.f;
+                dpiScale = LOWORD(wparam) / 96.f;
                 swapchain_stale = true;
+                if (fullscreen) return 0;
                 const auto* place = reinterpret_cast<const RECT*>(lparam);
                 SetWindowPos(window, nullptr, place->left, place->top, place->right - place->left,
                              place->bottom - place->top, SWP_NOZORDER | SWP_NOACTIVATE);
@@ -986,6 +1033,9 @@ struct App {
         }
         auto* app = reinterpret_cast<App*>(GetWindowLongPtrW(window, GWLP_USERDATA));
         if (!app || !app->window) return DefWindowProcW(window, msg, wparam, lparam);
+        // Scripted runs inject their own input directly into message().
+        const bool input = (msg >= WM_MOUSEFIRST && msg <= WM_MOUSELAST) || (msg >= WM_KEYFIRST && msg <= WM_KEYLAST);
+        if (app->scripted() && (input || msg == WM_MOUSELEAVE || msg == WM_CAPTURECHANGED)) return 0;
         try {
             return app->message(msg, wparam, lparam);
         } catch (const std::exception& error) {
@@ -1012,8 +1062,7 @@ struct App {
         if (!CreateWindowExW(0, type.lpszClassName, L"Kumi Klondike", WS_OVERLAPPEDWINDOW, CW_USEDEFAULT, CW_USEDEFAULT,
                              CW_USEDEFAULT, CW_USEDEFAULT, nullptr, nullptr, type.hInstance, this))
             throw std::runtime_error("Cannot create the window");
-        scale = GetDpiForWindow(window) / 96.f;
-        if (scripted()) scale = 1;
+        scale = dpiScale = scripted() ? 1.f : GetDpiForWindow(window) / 96.f;
         resize(screenshots ? screenshotSize : scripted() ? replaySize : Size{1180, 800});
         open_device();
         ShowWindow(window, scripted() ? SW_SHOWNOACTIVATE : SW_SHOWNORMAL);
@@ -1046,6 +1095,7 @@ struct App {
                 continue;
             }
             controller.poll(game, window);
+            handleWindowRequest();
             // Without a new frame, which waits for the display, look again after
             // about a frame.
             if (!turn(elapsed())) MsgWaitForMultipleObjectsEx(0, nullptr, 8, QS_ALLINPUT, MWMO_INPUTAVAILABLE);
@@ -1110,17 +1160,93 @@ struct App {
         OffsetRect(&area, current.left - area.left, current.top - area.top);
         SendMessageW(window, WM_DPICHANGED, MAKEWPARAM(dpi, dpi), reinterpret_cast<LPARAM>(&area));
     }
-    void clickHud(std::string_view id, float expectedScale) {
+    LPARAM hudPixel(std::string_view id, float expectedScale) {
         for (const auto& node : game.hud.runtime.inspection().elements) {
             if (node.id != id || !node.geometry) continue;
             const auto [origin, size] = node.geometry->border_box;
-            const auto pos =
-                point(int((origin.x + 2) * expectedScale), int((origin.y + size.height / 2) * expectedScale));
-            game.point(PointerDown{mouse, pos});
-            game.point(PointerUp{mouse, pos});
-            return;
+            return MAKELPARAM(int((origin.x + 2) * expectedScale), int((origin.y + size.height / 2) * expectedScale));
         }
         throw std::runtime_error("Missing HUD control: " + std::string(id));
+    }
+    void clickHud(std::string_view id, float expectedScale) {
+        const auto pos = point(hudPixel(id, expectedScale));
+        game.point(PointerDown{mouse, pos});
+        game.point(PointerUp{mouse, pos});
+    }
+    void checkFullscreen() {
+        const auto toggle = [&] {
+            message(WM_KEYDOWN, VK_F11, 0);
+            message(WM_KEYDOWN, VK_F11, 1 << 30);
+            require(turn(0), "Missing frame after F11");
+        };
+        const auto board = game.game.board();
+        const auto bounds = monitorBounds();
+        RECT original{}, actual{};
+        require(GetWindowRect(window, &original), "Missing window bounds");
+        game.act(Action::hint);
+        toggle();
+        require(GetWindowRect(window, &actual) && EqualRect(&actual, &bounds) &&
+                    extent.width == unsigned(bounds.right - bounds.left) &&
+                    extent.height == unsigned(bounds.bottom - bounds.top),
+                "Fullscreen does not cover monitor");
+        require(game.hint && game.game.board() == board, "Lost hint or deal on F11");
+        // Force a logical desktop smaller than the minimum even on a large display.
+        const auto fit = std::min(extent.width / 800.f, extent.height / 600.f);
+        const auto dpi = unsigned(fit * 96) + 48;
+        message(WM_DPICHANGED, MAKEWPARAM(dpi, dpi), reinterpret_cast<LPARAM>(&bounds));
+        require(turn(0) && scale == fit && game.size.width >= 799.99f && game.size.height >= 599.99f,
+                "Fullscreen layout below minimum");
+        clickHud("pause", fit);
+        require(game.stopped, "Fullscreen Pause missed");
+        message(WM_DPICHANGED, MAKEWPARAM(96, 96), reinterpret_cast<LPARAM>(&bounds));
+        require(turn(0), "Missing restored fullscreen frame");
+        const auto resume = hudPixel("resume", scale);
+        message(WM_LBUTTONDOWN, 0, resume);
+        toggle();
+        message(WM_LBUTTONUP, 0, resume);
+        require(GetWindowRect(window, &actual) && EqualRect(&actual, &original), "Window placement changed");
+        require(!dragging && game.stopped && game.hud.runtime.focused() == "resume", "Lost pause on F11");
+        require(take(game.hud.runtime.semantic("fullscreen")).name == "Enter fullscreen", "Stale F11 label");
+        for (bool entering : {true, false}) {
+            const auto button = hudPixel("fullscreen", scale);
+            message(WM_LBUTTONDOWN, 0, button);
+            message(WM_LBUTTONUP, 0, button);
+            handleWindowRequest();
+            require(turn(0) && fullscreen == entering && game.stopped, "Pause fullscreen toggle failed");
+            const auto control = take(game.hud.runtime.semantic("fullscreen"));
+            require(control.focused && control.name == (entering ? "Exit fullscreen" : "Enter fullscreen"),
+                    "Lost fullscreen button focus or label");
+        }
+        clickHud("resume", 1.f);
+        require(!game.stopped, "Restored Resume missed");
+
+        ShowWindow(window, SW_MAXIMIZE);
+        require(turn(0) && IsZoomed(window), "Cannot maximize window");
+        const auto center = [&](int pile) {
+            const auto [origin, size] = game.area(pile);
+            return MAKELPARAM(int((origin.x + size.width / 2) * scale), int((origin.y + size.height / 2) * scale));
+        };
+        message(WM_LBUTTONDOWN, 0, center(klondike::tableau));
+        message(WM_MOUSEMOVE, MK_LBUTTON, center(klondike::tableau + 1));
+        require(game.dragging, "Card drag missed");
+        toggle();
+        message(WM_LBUTTONUP, 0, center(klondike::tableau + 1));
+        require(!dragging && GetCapture() != window && !game.boardPress && !game.dragging && game.game.board() == board,
+                "Card drag survived F11");
+        ShowWindow(window, SW_MINIMIZE);
+        require(minimized && !turn(0), "Presented while minimized");
+        ShowWindow(window, SW_RESTORE);
+        require(turn(0) && GetWindowRect(window, &actual) && EqualRect(&actual, &bounds), "Fullscreen restore failed");
+        const auto draw = center(klondike::stock);
+        message(WM_LBUTTONDOWN, 0, draw);
+        message(WM_LBUTTONUP, 0, draw);
+        require(game.game.board() != board, "Fullscreen draw missed");
+        toggle();
+        require(IsZoomed(window), "Lost maximized placement");
+        game.act(Action::undo);
+        require(game.game.board() == board, "Lost undo history on F11");
+        ShowWindow(window, SW_RESTORE);
+        require(GetWindowRect(window, &actual) && EqualRect(&actual, &original), "Lost normal placement");
     }
     void script() {
         if (screenshots) {
@@ -1174,7 +1300,10 @@ struct App {
             clickHud("resume", 1.f);
             require(!game.stopped, "Resume failed at 100%");
         }
-        if (step++ == 8) quit = true;
+        if (step++ == 8) {
+            checkFullscreen();
+            quit = true;
+        }
     }
 };
 } // namespace

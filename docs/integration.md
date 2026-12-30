@@ -142,6 +142,16 @@ On v0.12.1, the unmodified menu emitted Cancel before Circle was released on bot
 
 On v0.12.2 (`321a7ccb`), we repeated both scenarios once in the unmodified Release menu on the same USB DualSense. WinMM confirmed Circle stayed down across each transition. The menu logged no Cancel before release and exactly one for each fresh press. The [upstream smoke test](https://github.com/animu-sphere/kumihimo/blob/321a7ccb/examples/vulkan-menu/main.cpp) models the 117 ms delay and checks that only a fresh press after release produces Cancel.
 
+## Borderless fullscreen
+
+F11 changes the Win32 frame and placement while keeping the same window, Vulkan surface and Kumihimo runtime. The [host](../src/platform/windows/main.cpp) defers rendering during intermediate size messages. It sends `PointerCancel` before releasing native capture because [table resize](../src/presentation/table.cpp) clears a board drag but does not end a pending HUD press.
+
+The Pause button sends `window.fullscreen`. The host consumes the request after input dispatch so a window resize cannot interrupt Kumihimo's command callback. Both F11 and the button call the same host operation. The host then updates the button label while keeping its ID stable so keyboard and gamepad users can reverse the change without navigating again.
+
+The monitor can have fewer than 800 × 600 logical units at the Windows scale. In fullscreen the host caps the scale at the smaller of pixel width divided by 800 and pixel height divided by 600. Pointer conversion, glyph preparation and rendering use that same scale. The board and HUD receive the resulting logical size through the existing resize path. This follows the [layout contract](https://github.com/animu-sphere/kumihimo/blob/2a354a5d/docs/architecture/layout.md) and [Vulkan menu example](https://github.com/animu-sphere/kumihimo/blob/2a354a5d/examples/vulkan-menu/main.cpp).
+
+Both [Vulkan paths](development.md#compare-vulkan-renderers) passed with synchronization validation on Windows x64 Release, RTX A5000 and Kumihimo v0.12.3. The script drives the host message handler and real window placement, including minimize and restore. Physical F11 delivery, Alt+Tab, taskbar visibility and mixed-DPI monitor transitions remain unverified. The existing API covered the scenario without an upstream request.
+
 ## Display scaling
 
 Players should be able to move the game to another display, pause there and resume on the original display. The [Windows smoke script](../src/platform/windows/main.cpp) follows the [Kumihimo Vulkan menu example](https://github.com/animu-sphere/kumihimo/blob/2a354a5d/examples/vulkan-menu/main.cpp) and sends `WM_DPICHANGED` to the window. Windows still draws the window frame at the actual monitor DPI, so the script uses that DPI to calculate the suggested outer rectangle.

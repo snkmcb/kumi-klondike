@@ -4,6 +4,7 @@ view Klondike {
     input stats: string
     input pause_label: string
     input resume_label: string
+    input fullscreen_label: string
     input auto_label: string
     input mode: string
     input notice: string
@@ -19,6 +20,7 @@ view Klondike {
     command game.step
     command game.autoplay
     command game.pause
+    command window.fullscreen
     input card_open: bool
     input card_at: data
     input foundation_blocked: bool
@@ -98,6 +100,7 @@ view Klondike {
                 Switch { id: felt  label: "Midnight blue felt"  on: bind(blue_felt) }
                 Switch { id: theme  label: "Night theme"  on: bind(night) }
                 Switch { id: scale  label: "Large HUD"  on: bind(large) }
+                Button { id: fullscreen  label: fullscreen_label  on activate: window.fullscreen }
             }
         }
 

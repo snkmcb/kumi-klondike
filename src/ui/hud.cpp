@@ -24,6 +24,9 @@ Hud::Hud(Size viewport, TextShaper* shaper) : runtime({.viewport = viewport, .te
     bindAction("game.step", "Step", Action::step);
     bindAction("game.autoplay", "Auto", Action::autoplay);
     bindAction("game.pause", "Pause", Action::pause);
+    take(runtime.command(std::move(ui::Command("window.fullscreen", "Toggle fullscreen").run([this](ui::Change&) {
+        fullscreenRequested = true;
+    }))));
     // Only the table can hit-test sprites. Ignore automatic open requests from the screen anchor.
     bindAction("card.open", "Card actions", Action::none);
     bindAction("card.select", "Select", Action::selectCard);
@@ -60,6 +63,13 @@ void Hud::pauseLabels(std::string pause, std::string resume) {
         c.set(resumeLabel, std::move(resume));
     }));
 }
+
+void Hud::setFullscreen(bool enabled) {
+    take(runtime.update(
+        [&](ui::Change& c) { c.set(fullscreenLabel, std::string{enabled ? "Exit fullscreen" : "Enter fullscreen"}); }));
+}
+
+bool Hud::consumeFullscreenRequest() { return std::exchange(fullscreenRequested, false); }
 
 void Hud::guidance(std::string message) {
     clearNotice();

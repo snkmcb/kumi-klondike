@@ -12,6 +12,8 @@ Look for the Windows x64 ZIP on [GitHub Releases](https://github.com/snkmcb/kumi
 
 With a Windows x64 ZIP, extract the entire archive and run `klondike.exe`. Keep the `ui` and `shaders` folders beside it. Use 64-bit Windows 10 or 11 with the x64 Microsoft Visual C++ v14 Redistributable and a graphics driver providing the Vulkan loader and Vulkan 1.1 or later. The GPU must support windowed presentation and an sRGB swapchain. Playing requires no Vulkan SDK. See [package instructions](docs/development.md#package-for-windows) to build the ZIP.
 
+Press **F11** or choose **Enter fullscreen** on the [pause screen](docs/screenshots/paused.png) to fill the current monitor. Press **F11** again or choose **Exit fullscreen** to restore the previous window size and position or return to maximized mode. Switching keeps a paused game paused and cancels a held click or drag. Each launch starts in a window.
+
 Click the stock to draw one card. When the stock is empty, click it to turn the waste over. You can recycle the waste indefinitely.
 
 Drag a card or a face-up run, or click it and then click a destination. Gold marks the selection. Mint outlines show legal destinations.
