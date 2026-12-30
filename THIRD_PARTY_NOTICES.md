@@ -4,7 +4,7 @@
 
 Kumi Klondike uses [Kumihimo](https://github.com/animu-sphere/kumihimo) under the [Apache License, Version 2.0](licenses/Kumihimo.txt). The default revision is pinned in [cmake/Kumihimo.cmake](cmake/Kumihimo.cmake).
 
-- [The Windows host](src/platform/windows/main.cpp) adapts [Kumihimo's Vulkan Game UI example](https://github.com/animu-sphere/kumihimo/blob/92d21c03b1abe41dca1fae2703c65d1da068ffef/examples/game-ui/window/main.cpp). Changes cover Klondike input, HUD composition, the card atlas, timing and smoke tests.
+- [The Windows host](src/platform/windows/) adapts [Kumihimo's Vulkan Game UI example](https://github.com/animu-sphere/kumihimo/blob/92d21c03b1abe41dca1fae2703c65d1da068ffef/examples/game-ui/window/main.cpp). Changes cover Klondike input, HUD composition, the card atlas, timing and smoke tests.
 - The Windows build uses Kumihimo core, its Vulkan backend and shaders, the settings starter's Win32 glyph rasterizer and the [Vulkan menu gamepad navigator](https://github.com/animu-sphere/kumihimo/blob/2a354a5d/examples/vulkan-menu/host/gamepad.hpp).
 - The project uses Kumihimo's clang-format configuration.
 

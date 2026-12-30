@@ -38,6 +38,7 @@ Hud::Hud(Size viewport, TextShaper* shaper) : runtime({.viewport = viewport, .te
                                                 return readSource(file);
                                             }));
     nightTheme = take(view.theme("Night"));
+    take(runtime.bind_external_textures({{"emblem", emblem, {emblemSize, emblemSize}}}));
     take(runtime.mount(view));
 }
 

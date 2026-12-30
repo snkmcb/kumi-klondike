@@ -16,8 +16,8 @@ if(KLONDIKE_APP)
     src/presentation/board.cpp
     src/presentation/table.cpp
     src/ui/hud.cpp
-    src/platform/windows/assets.cpp
-    src/platform/windows/profile.cpp
+    src/platform/windows/storage/assets.cpp
+    src/platform/windows/storage/profile.cpp
   )
   target_link_libraries(klondike_table PUBLIC klondike_rules kumihimo::core)
   # The game and headless HUD tests share the configuration's runtime directory.
@@ -29,12 +29,21 @@ if(KLONDIKE_APP)
     VERBATIM)
   add_dependencies(klondike_table stage-ui)
 
+  enable_language(RC)
   add_executable(klondike
+    src/platform/windows/resources/klondike.rc
     src/platform/windows/main.cpp
-    src/platform/windows/card_atlas.cpp
-    src/platform/windows/screenshots.cpp
+    src/platform/windows/application.cpp
+    src/platform/windows/window/window.cpp
+    src/platform/windows/verification/smoke.cpp
+    src/platform/windows/render/vulkan_renderer.cpp
+    src/platform/windows/render/felt_pipeline.cpp
+    src/platform/windows/render/card_atlas.cpp
+    src/platform/windows/render/emblem.cpp
+    src/platform/windows/verification/screenshots.cpp
   )
-  target_link_libraries(klondike PRIVATE klondike_table kumihimo::vulkan user32 gdi32 imm32 gdiplus xinput)
+  target_include_directories(klondike PRIVATE src/platform/windows/resources)
+  target_link_libraries(klondike PRIVATE klondike_table kumihimo::vulkan user32 gdi32 imm32 gdiplus xinput shlwapi)
   target_include_directories(klondike PRIVATE "${kumihimo_SOURCE_DIR}/examples/vulkan-menu")
   target_include_directories(klondike PRIVATE "${kumihimo_SOURCE_DIR}/examples/settings-starter")
 
@@ -43,10 +52,10 @@ if(KLONDIKE_APP)
     set(output "${game_shaders}/felt.${stage}.spv")
     add_custom_command(OUTPUT "${output}"
       COMMAND "${CMAKE_COMMAND}" -E make_directory "${game_shaders}"
-      COMMAND "${KUMIHIMO_SLANGC}" "${CMAKE_CURRENT_SOURCE_DIR}/src/platform/windows/felt.slang"
+      COMMAND "${KUMIHIMO_SLANGC}" "${CMAKE_CURRENT_SOURCE_DIR}/src/platform/windows/render/felt.slang"
         -target spirv -profile spirv_1_3 -entry ${stage}Main -stage ${stage}
         -fvk-use-entrypoint-name -o "${output}"
-      DEPENDS src/platform/windows/felt.slang VERBATIM)
+      DEPENDS src/platform/windows/render/felt.slang VERBATIM)
     list(APPEND felt_outputs "${output}")
   endforeach()
   add_custom_target(stage-shaders

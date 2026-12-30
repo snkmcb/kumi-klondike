@@ -44,8 +44,20 @@ view Klondike {
             Row {
                 style: Bar
                 height: 70
-                Text { text: "KLONDIKE"  style: Title }
-                Text { text: stats  style: Stats }
+                Row {
+                    align: center
+                    gap: 10
+                    ExternalTextureView {
+                        id: emblem
+                        label: "Woven card"
+                        texture: "emblem"
+                        width: 32
+                        height: 32
+                        pointer_through: true
+                    }
+                    Text { id: title  text: "KUMI KLONDIKE"  style: Title }
+                }
+                Text { id: scoreboard  text: stats  style: Stats }
                 Button { id: pause  label: pause_label  style: Control  on activate: game.pause }
             }
 
