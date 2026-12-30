@@ -2,7 +2,7 @@
 #include <kumihimo/ui/runtime.hpp>
 
 namespace app {
-enum class Action { none, deal, undo, pause, hint };
+enum class Action { none, deal, undo, pause, hint, selectCard, toFoundation, dismiss };
 
 struct Hud {
     // A supplied shaper must outlive the HUD.
@@ -16,6 +16,9 @@ struct Hud {
     void update(int score, int seconds, bool stopped, bool finished);
     bool dispatch(decltype(kumihimo::InputEvent::data) data,
                   kumihimo::CommandSource source = kumihimo::CommandSource::pointer);
+    bool menuOpen() const { return menu.read(); }
+    void cardMenu(kumihimo::Point at, bool canBuild);
+    void closeMenu();
     Action consume();
 
     kumihimo::PlaceholderTextShaper placeholder;
@@ -34,6 +37,9 @@ private:
     kumihimo::Signal<bool> large = runtime.state("large", false);
     kumihimo::Theme nightTheme;
     kumihimo::Signal<std::string> session = runtime.state("session", std::string{"Session wins  0      Best  --:--"});
+    kumihimo::Signal<bool> menu = runtime.state("card_open", false);
+    kumihimo::Signal<bool> blocked = runtime.state("foundation_blocked", true);
+    kumihimo::Signal<kumihimo::Point> anchor = runtime.state("card_at", kumihimo::Point{});
     Action pending = Action::none;
     long long events = 0;
 };

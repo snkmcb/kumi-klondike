@@ -56,14 +56,49 @@ void Table::screen(Size s) {
     cancel();
     size = s;
     take(hud.runtime.resize(s));
+    if (hud.menuOpen()) positionMenu();
 }
 void Table::clearHint() {
     if (!hint) return;
     hint.reset();
     hud.guidance("DRAW 1");
 }
+int Table::foundationForFocus() const {
+    for (int p = klondike::foundation; p < klondike::tableau; ++p)
+        if (game.board().legal(focus, p)) return p;
+    return -1;
+}
+void Table::positionMenu() {
+    auto [o, s] = area(focus.pile, focus.index);
+    // Leave the rank visible when the viewport shifts the menu over the rightmost column.
+    if (focus.pile == klondike::end - 1 || focus.pile == klondike::tableau - 1) o.y += .33f * s.width;
+    hud.cardMenu({o.x + s.width, o.y}, foundationForFocus() >= 0);
+}
+void Table::context(std::optional<Point> at) {
+    if (boardPress || stopped || game.board().won()) return;
+    if (hud.menuOpen()) return hud.closeMenu();
+    auto target = at ? hit(*at) : focus;
+    if (!game.board().movable(target)) return;
+    animation = {};
+    clearHint();
+    focus = target;
+    positionMenu();
+}
 void Table::act(Action a) {
     if (a == Action::none) return;
+    if (a == Action::dismiss || a == Action::selectCard || a == Action::toFoundation) {
+        if (!hud.menuOpen()) return;
+        hud.closeMenu();
+        if (a == Action::selectCard) selected = focus;
+        if (a == Action::toFoundation && move(focus, foundationForFocus(), {})) {
+            selected = {};
+            started = true;
+            focus = top(focus.pile);
+            sync();
+        }
+        return;
+    }
+    if (hud.menuOpen()) return;
     if (a == Action::hint) {
         if (stopped || game.board().won() || boardPress) return;
         if (hint) return clearHint();
@@ -115,7 +150,7 @@ bool Table::activate(Pick target) {
 void Table::key(Key k, CommandSource source) {
     using namespace klondike;
     bool confirm = k == Key::enter || k == Key::space;
-    if (stopped || game.board().won()) {
+    if (hud.menuOpen() || stopped || game.board().won()) {
         if (confirm)
             hud.dispatch(Activate{}, source);
         else if (k == Key::escape)
@@ -165,12 +200,13 @@ void Table::point(decltype(InputEvent::data) data) {
     using namespace klondike;
     if (std::holds_alternative<PointerCancel>(data) && boardPress) cancel();
     if (!boardPress) {
+        const bool menu = hud.menuOpen();
         bool claimed = hud.dispatch(data);
         if (auto action = hud.consume(); action != Action::none) {
             act(action);
             return;
         }
-        if (claimed || stopped || game.board().won()) return;
+        if (menu || claimed || stopped || game.board().won()) return;
     }
     if (auto d = std::get_if<PointerDown>(&data)) {
         // A new gesture always picks against the committed board.

@@ -14,6 +14,13 @@ view Klondike {
     command game.undo
     command game.hint
     command game.pause
+    input card_open: bool
+    input card_at: data
+    input foundation_blocked: bool
+    command card.open
+    command card.select
+    command card.build
+    command card.close
 
     Stack {
         id: screen
@@ -56,6 +63,19 @@ view Klondike {
                     Button { id: undo  label: "Undo"  style: Control  on activate: game.undo }
                 }
             }
+        }
+
+        ContextMenu {
+            id: cardMenu
+            label: "Card actions"
+            target: screen
+            at: card_at
+            open: card_open
+            on open: card.open
+            on close: card.close
+            MenuItem { key: select  label: "Select"  on activate: card.select }
+            MenuItem { key: build  label: "Move to foundation"  disabled: foundation_blocked  on activate: card.build }
+            MenuItem { key: cancel  label: "Cancel"  on activate: card.close }
         }
 
         if paused {

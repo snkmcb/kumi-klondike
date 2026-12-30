@@ -80,7 +80,7 @@ void writeScreenshot(unsigned index, unsigned width, unsigned height,
     Gdiplus::Bitmap bitmap(width, height, width * 4, PixelFormat32bppRGB, reinterpret_cast<BYTE*>(bgra.data()));
     // Windows GDI+ PNG encoder.
     constexpr CLSID png{0x557cf406, 0x1a04, 0x11d3, {0x9a, 0x73, 0x00, 0x00, 0xf8, 0x1e, 0xf3, 0x2e}};
-    constexpr std::array names{L"gameplay.png", L"paused.png", L"undo.png"};
+    constexpr std::array names{L"gameplay.png", L"paused.png", L"undo.png", L"card-menu.png"};
     if (bitmap.Save(names.at(index), &png, nullptr) != Gdiplus::Ok)
         throw std::runtime_error("Cannot write screenshot PNG");
 }

@@ -63,6 +63,14 @@ The [comparison target](development.md#compare-vulkan-renderers) checks whether 
 
 The first host shader used `SV_VertexID`. Slang emitted a BaseVertex read and validation reported `VUID-VkShaderModuleCreateInfo-pCode-08740` because the device did not enable shaderDrawParameters. Using `SV_VulkanVertexID` as in [Kumihimo's shader](https://github.com/animu-sphere/kumihimo/blob/6f669b62075a5f1cedb7a8cf5e8092e2ec247846/backends/vulkan/shaders/primitive.slang) removed the DrawParameters capability. This was a host shader mistake. The existing [Vulkan target contract](https://github.com/animu-sphere/kumihimo/blob/6f669b62075a5f1cedb7a8cf5e8092e2ec247846/backends/vulkan/include/kumihimo/vulkan/renderer.hpp) covered composition, so no upstream request is needed. Keep the simpler shared path for play. Separate queues, cross-engine synchronization and other GPUs remain unverified.
 
+## Card actions on host-rendered sprites
+
+On Kumihimo v0.12.3 (`2a354a5d`), the [ContextMenu guide](https://github.com/animu-sphere/kumihimo/blob/2a354a5d/docs/guides/menu-context.md) describes an explicit root-logical point and a separate target for visibility. The [HUD](../ui/hud.kumihimo) uses the screen as that target. Only the table can pick a sprite, so it handles secondary presses and focused-card shortcuts directly. The required open command ignores generic requests on the screen. This avoids a second tree of invisible controls over the cards.
+
+Open the menu on the first column and resize from 800 × 600 to 1100 × 760. Kumihimo clamps a requested point to the viewport. To follow a moving card, the [table](../src/presentation/table.cpp) recomputes that point from the focused card after resize. In the last column it leaves room for the rank above the menu. Opening settles animation at the committed position. A menu move closes the overlay before the card travels.
+
+The [interaction test](../tests/interaction.cpp) passed on Windows x64 Release with MSVC. It checks positioning, disabled commands, a foundation move and Undo, cancelled presses, outside clicks on the stock and Pause, keyboard focus and simulated XInput dismissal. The [capture](screenshots/card-menu.png) shows the large Night HUD on an RTX A5000. Physical controller input remains unverified. The documented API covered this case without an upstream request.
+
 ## Undo feedback and pointer ownership
 
 **Resolved in v0.12.3.** [Kumihimo #761](https://github.com/animu-sphere/kumihimo/issues/761) closed with [#762](https://github.com/animu-sphere/kumihimo/pull/762) at [ed5f7b73](https://github.com/animu-sphere/kumihimo/commit/ed5f7b739067b3efc8d688a5a685d5641d2e8101). On v0.12.2, pressing the center of a Notice claimed the press even inside a pointer-transparent row. Setting `pointer_through` on Notice produced a `view_property` diagnostic. A styled Text let the press through but lost the status role.

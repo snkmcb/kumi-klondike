@@ -23,6 +23,7 @@ struct Table {
     void setMotion(kumihimo::Motion motion);
     void cancel();
     void screen(kumihimo::Size size);
+    void context(std::optional<kumihimo::Point> at = {});
     void act(Action action);
     void key(kumihimo::Key key, kumihimo::CommandSource source = kumihimo::CommandSource::keyboard);
     void point(decltype(kumihimo::InputEvent::data) data);
@@ -33,6 +34,8 @@ struct Table {
 
 private:
     void clearHint();
+    int foundationForFocus() const;
+    void positionMenu();
     struct Animation {
         static constexpr double travel = .18, reveal = .16;
         double age = 0;

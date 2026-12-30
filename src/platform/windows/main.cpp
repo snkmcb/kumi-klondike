@@ -883,6 +883,7 @@ struct App {
         switch (msg) {
             case WM_KILLFOCUS:
                 controller.reset();
+                if (!scripted()) game.hud.closeMenu();
                 break;
             case WM_SETTINGCHANGE:
                 if (!profiling) updateMotion();
@@ -893,6 +894,9 @@ struct App {
                     tracking_leave = TrackMouseEvent(&track) != FALSE;
                 }
                 game.point(PointerMove{mouse, point(lparam)});
+                return 0;
+            case WM_RBUTTONDOWN:
+                if (!dragging) game.context(point(lparam));
                 return 0;
             case WM_LBUTTONDOWN:
                 SetCapture(window);
@@ -927,6 +931,8 @@ struct App {
                 else if (wparam == VK_DOWN)
                     game.key(Key::down);
                 else if (!repeat) {
+                    if (!dragging && (wparam == VK_APPS || (wparam == VK_F10 && GetKeyState(VK_SHIFT) < 0)))
+                        game.context();
                     if (wparam == VK_ESCAPE) game.key(Key::escape);
                     if (wparam == VK_RETURN) game.key(Key::enter);
                     if (wparam == VK_SPACE) game.key(Key::space);
@@ -1103,6 +1109,11 @@ struct App {
             if (step == 3) {
                 require(captures == 3 && take(game.hud.runtime.semantic("feedback")).name == "Move undone",
                         "Missing Undo screenshot");
+                game.key(Key::down);
+                game.context();
+            }
+            if (step == 4) {
+                require(captures == 4 && game.hud.menuOpen(), "Missing card menu screenshot");
                 quit = true;
                 return;
             }

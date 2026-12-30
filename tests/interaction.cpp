@@ -492,8 +492,86 @@ void hintTest() {
     require(!t.hint, "Hint after activation");
 }
 
+void cardMenuTest() {
+    using namespace klondike;
+    app::Table t;
+    const auto initial = solvable();
+    t.game = Game(initial);
+    t.sync();
+    auto box = [&](std::string_view id) {
+        for (auto& node : t.hud.runtime.inspection().elements)
+            if (node.id == id && node.geometry) return node.geometry->border_box;
+        throw std::runtime_error("Missing " + std::string(id));
+    };
+    auto click = [&](Rect r) {
+        Point at{r.origin.x + r.size.width / 2, r.origin.y + r.size.height / 2};
+        t.point(PointerDown{mouse, at});
+        t.point(PointerUp{mouse, at});
+    };
+    t.context(t.area(stock).origin);
+    require(!t.hud.menuOpen(), "Stock has no card menu");
+    t.context(t.area(tableau).origin);
+    require(t.hud.runtime.focused() == "cardMenu-item-select", "Focus Select");
+    for (Size size : {Size{800, 600}, Size{1100, 760}}) {
+        t.screen(size);
+        auto card = t.area(tableau);
+        auto menu = box("cardMenu");
+        require(std::abs(menu.origin.x - card.origin.x - card.size.width) < 1 &&
+                    std::abs(menu.origin.y - card.origin.y) < 1,
+                "Follow card on resize");
+    }
+    auto build = box("cardMenu-item-build");
+    t.point(PointerDown{mouse, build.origin});
+    t.advance(1.1);
+    t.point(PointerCancel{mouse});
+    require(t.hud.menuOpen() && t.game.board() == initial, "Cancel pending menu press");
+    click(build);
+    require(!t.hud.menuOpen() && t.started && t.game.board().placed() == 1, "Build ace");
+    t.act(app::Action::undo);
+    require(t.game.board() == initial, "Undo menu move");
+    t.point(PointerDown{mouse, t.area(tableau).origin});
+    t.context();
+    require(t.boardPress && !t.hud.menuOpen(), "Board gesture retains ownership");
+    t.point(PointerCancel{mouse});
+    t.context(t.area(end - 1, 6).origin);
+    t.act(app::Action::deal);
+    require(t.hud.menuOpen() && t.game.board() == initial, "Block shortcuts while menu is open");
+    auto menu = box("cardMenu");
+    require(menu.origin.x + menu.size.width <= t.size.width && menu.origin.y > t.area(end - 1, 6).origin.y &&
+                menu.origin.y + menu.size.height <= t.size.height &&
+                !app::take(t.hud.runtime.semantic("cardMenu-item-build")).enabled,
+            "Clamp and disable illegal move");
+    t.key(Key::down);
+    require(t.hud.runtime.focused() == "cardMenu-item-cancel", "Skip disabled move");
+    t.key(Key::escape);
+    require(!t.hud.menuOpen() && !t.stopped && t.focus == Pick{end - 1, 6}, "Dismiss to board");
+    t.context();
+    click(t.area(stock));
+    require(!t.hud.menuOpen() && t.game.board() == initial && !t.boardPress, "Consume outside press");
+    t.context();
+    click(box("pause"));
+    require(!t.hud.menuOpen() && !t.stopped, "Outside press cannot activate HUD");
+    app::Gamepad pad;
+    int tick = 0;
+    auto sample = [&](WORD buttons) {
+        XINPUT_GAMEPAD input{};
+        input.wButtons = buttons;
+        pad.update(t, input, std::chrono::milliseconds(++tick * 10));
+    };
+    sample(0);
+    sample(XINPUT_GAMEPAD_LEFT_SHOULDER);
+    require(t.hud.menuOpen(), "LB opens menu");
+    sample(0);
+    sample(XINPUT_GAMEPAD_B);
+    require(!t.hud.menuOpen() && !t.stopped, "B dismisses menu");
+    t.context();
+    t.key(Key::enter);
+    require(!t.hud.menuOpen() && t.selected == Pick{end - 1, 6}, "Select focused card");
+}
+
 int main() {
     try {
+        cardMenuTest();
         interactionTest();
         appearanceTest();
         noticeTest();

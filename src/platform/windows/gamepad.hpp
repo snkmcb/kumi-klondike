@@ -57,6 +57,7 @@ struct Gamepad {
         auto pressed = buttons & ~previous.value_or(buttons);
         previous = buttons;
         if (!table.stopped && !table.game.board().won()) {
+            if (pressed & XINPUT_GAMEPAD_LEFT_SHOULDER) return table.context();
             if (pressed & XINPUT_GAMEPAD_X) return table.act(Action::undo);
             if (pressed & XINPUT_GAMEPAD_Y) return table.act(Action::deal);
             if (pressed & XINPUT_GAMEPAD_RIGHT_SHOULDER) return table.act(Action::hint);
