@@ -69,7 +69,7 @@ void preparePauseScreenshot(Table& table) {
     if (table.hud.runtime.focused() != "resume") throw std::runtime_error("Missing Resume focus");
 }
 
-void writeScreenshot(bool paused, unsigned width, unsigned height,
+void writeScreenshot(unsigned index, unsigned width, unsigned height,
                      std::span<const std::array<std::uint8_t, 3>> pixels) {
     if (width != screenshotSize.width || height != screenshotSize.height || pixels.size() != width * height)
         throw std::runtime_error("Unexpected screenshot size");
@@ -80,7 +80,8 @@ void writeScreenshot(bool paused, unsigned width, unsigned height,
     Gdiplus::Bitmap bitmap(width, height, width * 4, PixelFormat32bppRGB, reinterpret_cast<BYTE*>(bgra.data()));
     // Windows GDI+ PNG encoder.
     constexpr CLSID png{0x557cf406, 0x1a04, 0x11d3, {0x9a, 0x73, 0x00, 0x00, 0xf8, 0x1e, 0xf3, 0x2e}};
-    if (bitmap.Save(paused ? L"paused.png" : L"gameplay.png", &png, nullptr) != Gdiplus::Ok)
+    constexpr std::array names{L"gameplay.png", L"paused.png", L"undo.png"};
+    if (bitmap.Save(names.at(index), &png, nullptr) != Gdiplus::Ok)
         throw std::runtime_error("Cannot write screenshot PNG");
 }
 }

@@ -43,11 +43,11 @@ view Klondike {
                 if notice == "" {
                     Text { text: mode  style: Mode  pointer_through: true }
                 } else {
-                    Text {
+                    Notice {
                         id: feedback
                         pointer_through: true
-                        style: Feedback
-                        text: notice
+                        width: 220
+                        message: notice
                     }
                 }
                 Row {

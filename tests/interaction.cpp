@@ -200,13 +200,15 @@ void noticeTest() {
         auto& ui = t.hud.runtime;
         t.act(Action::undo);
         auto status = app::take(ui.semantic("feedback"));
-        require(status.role == SemanticRole::text && status.name == "Nothing to undo" && status.actions.empty(),
+        require(status.role == SemanticRole::status && status.name == "Nothing to undo" && !status.focusable &&
+                    status.actions.empty(),
                 "Missing empty history feedback");
         t.advance(4);
         require(t.elapsed == 0, "Notice started the game clock");
         t.key(Key::enter);
         t.act(Action::undo);
-        require(t.focus.pile == klondike::stock && app::take(ui.semantic("feedback")).name == "Move undone",
+        status = app::take(ui.semantic("feedback"));
+        require(t.focus.pile == klondike::stock && status.role == SemanticRole::status && status.name == "Move undone",
                 "Undo must replace feedback and retain board focus");
         t.advance(1);
         t.key(Key::escape);
@@ -267,10 +269,14 @@ void appearanceTest() {
         auto [origin, size] = box("feedback");
         require(box("undo") == undo && origin.y >= viewport.height - 68 && origin.y + size.height <= viewport.height,
                 "Notice moved Undo or overflowed the bar");
-        Point center{origin.x + size.width / 2, origin.y + size.height / 2};
-        t.point(PointerDown{mouse, center});
-        require(t.boardPress, "Notice intercepted board input");
-        t.point(PointerUp{mouse, center});
+        for (auto id : {"feedback", "feedback-mark", "feedback-message"}) {
+            auto [o, s] = box(id);
+            Point center{o.x + s.width / 2, o.y + s.height / 2};
+            t.point(PointerDown{mouse, center});
+            require(t.boardPress, std::string(id) + " intercepted board input");
+            t.point(PointerUp{mouse, center});
+            require(!t.boardPress, "Notice left a board gesture active");
+        }
         t.advance(5);
         require(large.origin.x < normal.origin.x - 3 && large.size.height > normal.size.height &&
                     paint(large) != color && t.area(klondike::stock) == stock,
