@@ -136,6 +136,14 @@ On v0.12.1, the unmodified menu emitted Cancel before Circle was released on bot
 
 On v0.12.2 (`321a7ccb`), we repeated both scenarios once in the unmodified Release menu on the same USB DualSense. WinMM confirmed Circle stayed down across each transition. The menu logged no Cancel before release and exactly one for each fresh press. The [upstream smoke test](https://github.com/animu-sphere/kumihimo/blob/321a7ccb/examples/vulkan-menu/main.cpp) models the 117 ms delay and checks that only a fresh press after release produces Cancel.
 
+## Display scaling
+
+Players should be able to move the game to another display, pause there and resume on the original display. The [Windows smoke script](../src/platform/windows/main.cpp) follows the [Kumihimo Vulkan menu example](https://github.com/animu-sphere/kumihimo/blob/2a354a5d/examples/vulkan-menu/main.cpp) and sends `WM_DPICHANGED` to the window. Windows still draws the window frame at the actual monitor DPI, so the script uses that DPI to calculate the suggested outer rectangle.
+
+At 120 DPI the 1100 × 760 client area becomes 880 × 608 logical units. The script checks the hint and first column focus, then clicks Pause. It returns to 96 DPI with a 960 × 640 client area and checks that Resume retains focus and responds to a click. For each click, the script converts a point two logical units inside the inspected left edge to a client pixel using the expected scale. The host converts the pixel center back using its live scale. Keeping these scales independent helps catch stale input mapping.
+
+Both [Vulkan paths](development.md#compare-vulkan-renderers) passed with synchronization validation on Windows x64 Release, RTX A5000 and Kumihimo v0.12.3 (`2a354a5d`). The existing API covered the scenario without a workaround or upstream request. The script injects pointer events at the table boundary after coordinate conversion. Physical mouse delivery, OS selection of the suggested rectangle and transitions between different monitor DPIs remain unverified.
+
 ## Inspecting HUD controls during replay
 
 On Kumihimo 92d21c03, the interaction test reads `Runtime::semantic(id)` after input dispatch. When Pause opens, Resume has focus and the underlying Undo button remains in the semantic tree with no enabled actions. After Resume, Undo is enabled again. The test also checks the felt switch's selected state and the victory button's accessible name and focus.
@@ -197,7 +205,7 @@ Upload here measures CPU time allocating staging and image memory, expanding cov
 
 - [Rules tests](../tests/rules.cpp) cover 100 seeded deals, card conservation, stock recycling, legal and illegal moves, automatic reveals, scoring and undo. The shuffle uses the standard library, so identical seeds across toolchains are not guaranteed.
 - [Interaction test](../tests/interaction.cpp) drives the real HUD runtime without a window. It covers transparent input, pause and resume, clock separation, undo, dragging over Pause, resize, all 52 foundation moves, a final score of 625 and a new game.
-- The Vulkan smoke test passed on an NVIDIA RTX A5000 with synchronization validation. The board and paused dialog were inspected at 960 by 640 and 1100 by 760. A simulated 1.25x scale change verified the logical width. Physical monitor transitions and other GPUs remain unverified.
+- The Vulkan smoke test passed on an NVIDIA RTX A5000 with synchronization validation. The board and paused dialog were inspected at 960 by 640 and 1100 by 760. The [simulated DPI round trip](#display-scaling) checks layout, focus and pointer mapping. Physical monitor transitions and other GPUs remain unverified.
 - The interaction test compares card draw commands before a move and after Undo during travel and reveal. It also changes motion preferences during play. Live Windows settings changes remain unverified.
 - The interaction test also finishes a deal with keyboard input and simulated XInput samples. It checks held buttons on connection and refocus, stick drift and repeat. Physical XInput and live device switching remain unverified. See [gamepad navigation](#gamepad-navigation) for the separate USB DualSense experiment.
 - The [typography test](../tests/typography.cpp) covers CPU shaping and sample glyph rasterization. Vulkan presentation of production fonts and full Japanese UI coverage remain unverified.
