@@ -10,7 +10,7 @@ The [Release ZIP check](development.md#package-for-windows) passed on an RTX A50
 
 ## Baseline
 
-The Windows build uses [Kumihimo v0.12.1](https://github.com/animu-sphere/kumihimo/tree/c1327263ed5a143db5814992a8b9f98af2536539). The Win32 and Vulkan host in [main.cpp](../src/platform/windows/main.cpp) adapts the upstream Game UI window example under [Apache 2.0](../licenses/Kumihimo.txt). The build also includes the settings starter's Win32 glyph rasterizer. These example paths tie the host to a source checkout.
+The Windows build uses [Kumihimo v0.12.2](https://github.com/animu-sphere/kumihimo/tree/321a7ccbdab32474dda85518a2336e3383de598b). The Win32 and Vulkan host in [main.cpp](../src/platform/windows/main.cpp) adapts the upstream Game UI window example under [Apache 2.0](../licenses/Kumihimo.txt). The build also includes the settings starter's Win32 glyph rasterizer. These example paths tie the host to a source checkout.
 
 [Kumihimo #753](https://github.com/animu-sphere/kumihimo/issues/753) (withdrawn, closed) proposed a shared presentation adapter. The [UI portability requirement](architecture.md) already holds for this experiment. Both paths use the same HUD and dialog sources in `ui/` and `src/ui/`. The Vulkan annotations in [felt.slang](../src/platform/windows/felt.slang) belong to the game renderer. Both paths use Vulkan, so portability across graphics APIs remains unverified.
 
@@ -81,7 +81,7 @@ The [modal guide](https://github.com/animu-sphere/kumihimo/blob/92d21c03/docs/gu
 
 Players use the same board focus with a keyboard or controller. The [Windows adapter](../src/platform/windows/gamepad.hpp) polls one XInput slot while the window is in the foreground. Losing focus or disconnecting resets held input. When no device is available the host scans at most once per second.
 
-The [Vulkan menu navigator](https://github.com/animu-sphere/kumihimo/blob/c1327263/examples/vulkan-menu/host/gamepad.hpp) handles stick thresholds, directional repeat and A/B press edges. The table routes dialog activation and cancellation with `CommandSource::gamepad`. Undo, New Game and Hint use local X/Y/RB press edges during play.
+The [Vulkan menu navigator](https://github.com/animu-sphere/kumihimo/blob/321a7ccb/examples/vulkan-menu/host/gamepad.hpp) handles stick thresholds, directional repeat and A/B press edges. The table routes dialog activation and cancellation with `CommandSource::gamepad`. Undo, New Game and Hint use local X/Y/RB press edges during play.
 
 ### USB DualSense experiment
 
@@ -95,16 +95,11 @@ A temporary x64 Release build on Windows build 26300 used Kumihimo v0.12.1 (`c13
 
 ### Held Circle on reconnect and refocus
 
-[Kumihimo #757](https://github.com/animu-sphere/kumihimo/issues/757) is open. The unmodified Vulkan menu at `c1327263` emitted one `cancel` before release on USB reconnect and another on Alt+Tab return. A separate fresh press emitted one command as expected. We ran one trial per transition. A WinMM observer saw Circle held continuously from before the menu logged reconnection or regained focus until after each command appeared in stdout.
+**Resolved in v0.12.2.** [Kumihimo #757](https://github.com/animu-sphere/kumihimo/issues/757) closed with [#758](https://github.com/animu-sphere/kumihimo/pull/758) at [48aa71e5](https://github.com/animu-sphere/kumihimo/commit/48aa71e5e4dfee55c1d3640e92baea963bbb700f). DirectInput can return a stale or neutral state immediately after acquisition. The [menu adapter](https://github.com/animu-sphere/kumihimo/blob/321a7ccb/examples/vulkan-menu/host/directinput.hpp) now withholds samples for 250 ms so the navigator can recognize an already held button. A press that starts during this interval also counts as held. The game's XInput path is unchanged.
 
-The [input guide](https://github.com/animu-sphere/kumihimo/blob/c1327263/docs/architecture/input.md#host-boundary) says that a button held across connection or refocus should have no effect until released. In the temporary build, the first sample had no mapped buttons. A later sample showed Circle, which the navigator treated as a new press.
+On v0.12.1, the unmodified menu emitted Cancel before Circle was released on both USB reconnect and Alt+Tab return. The temporary Klondike build read a neutral state followed by Circle 117 ms later on reconnect and 3–5 ms later on refocus. The reconnect resumed a paused game. Both refocus traces showed a pause, though the tester saw no change on the second attempt.
 
-| Scenario | Time from first sample to Circle | Result in the temporary build |
-| --- | ---: | --- |
-| Reconnect USB while holding Circle on pause | 117 ms | Play resumed before release, confirmed on screen and in the log. |
-| Alt+Tab back while holding Circle during play | 3 ms and 5 ms | Both traces showed a pause. The tester saw no change on the second attempt. |
-
-The simulated tests start with a held button in the first sample. They do not exercise an initial neutral reading followed by a held button. The origin of that reading remains unknown.
+On v0.12.2 (`321a7ccb`), we repeated both scenarios once in the unmodified Release menu on the same USB DualSense. WinMM confirmed Circle stayed down across each transition. The menu logged no Cancel before release and exactly one for each fresh press. The [upstream smoke test](https://github.com/animu-sphere/kumihimo/blob/321a7ccb/examples/vulkan-menu/main.cpp) models the 117 ms delay and checks that only a fresh press after release produces Cancel.
 
 ## Inspecting HUD controls during replay
 

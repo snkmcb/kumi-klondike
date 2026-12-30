@@ -6,9 +6,7 @@ Move an entry to [current tasks](current.md) when work begins. Follow the [task 
 
 ### KL-004 — Physical input and display scaling
 
-Paused after the [USB DualSense experiment](integration.md#gamepad-navigation). The device exposed no XInput slot. [Kumihimo #757](https://github.com/animu-sphere/kumihimo/issues/757) tracks held Circle triggering Cancel on reconnect and refocus. Repeat both scenarios when upgrading Kumihimo.
-
-Resume with a physical XInput controller to verify navigation, repeat, disconnection, reconnection and focus recovery in the normal game. Check moving between monitors with different DPI settings separately. Record results and identify any untested cases.
+Paused because the [USB DualSense](integration.md#usb-dualsense-experiment) exposed no XInput slot. Resume with a physical XInput controller to verify navigation, repeat, disconnection, reconnection and focus recovery in the normal game. Check moving between monitors with different DPI settings separately. Record results and identify any untested cases.
 
 ## P2
 
