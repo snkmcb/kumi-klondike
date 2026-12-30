@@ -63,6 +63,24 @@ The [comparison target](development.md#compare-vulkan-renderers) checks whether 
 
 The first host shader used `SV_VertexID`. Slang emitted a BaseVertex read and validation reported `VUID-VkShaderModuleCreateInfo-pCode-08740` because the device did not enable shaderDrawParameters. Using `SV_VulkanVertexID` as in [Kumihimo's shader](https://github.com/animu-sphere/kumihimo/blob/6f669b62075a5f1cedb7a8cf5e8092e2ec247846/backends/vulkan/shaders/primitive.slang) removed the DrawParameters capability. This was a host shader mistake. The existing [Vulkan target contract](https://github.com/animu-sphere/kumihimo/blob/6f669b62075a5f1cedb7a8cf5e8092e2ec247846/backends/vulkan/include/kumihimo/vulkan/renderer.hpp) covered composition, so no upstream request is needed. Keep the simpler shared path for play. Separate queues, cross-engine synchronization and other GPUs remain unverified.
 
+## Undo feedback and pointer ownership
+
+On Kumihimo v0.12.2 (`321a7ccb`), the HUD uses the [Toast guide](https://github.com/animu-sphere/kumihimo/blob/321a7ccb/docs/guides/toast.md) lifetime of five seconds. Each Undo replaces the previous message and resets its deadline on the UI clock. Pause stops game time while the message expires behind the dialog. A hint or a new deal clears it immediately. Both motion settings use a static label.
+
+### Let passive Notice content pass pointer input through
+
+**Area** — Input / focus. The view schema and widget lowering in Kumihimo core own this choice.
+
+**Use case** — A HUD should be able to report a result over a game surface while leaving the next press to the game. On Windows x64 with MSVC, replace the feedback Text in [the HUD](../ui/hud.kumihimo) with `Notice { id: feedback  width: 220  message: notice }`. Leave the enclosing Row and its ancestors pointer transparent. Press Undo, then press the center of the message. The [interaction test](../tests/interaction.cpp) fails with `Notice intercepted board input`. Adding `pointer_through: true` to Notice produces `view_property` with “Notice has no `pointer_through`.” This is a limitation of the documented widget properties.
+
+**Proposed behavior** — Allow an opt-in `pointer_through` on Notice. Apply it to the card, mark, body and message while keeping action and dismiss buttons interactive. Preserve the current default and live-region semantics.
+
+**Acceptance** — Over a transparent root, dispatch a press and release on the message and mark. Both events should remain unclaimed and the named status should remain in the semantic tree. Verify a dismiss button still claims its press and activates once. A modal must still block the game.
+
+**Alternatives and constraints** — The game uses a styled Text and sets `pointer_through` on both the label and bar. This keeps the message readable in the semantic tree but loses the status role. Filtering hits by host coordinates would duplicate layout and modal routing. The interaction suite checks the label, clock, modal focus and pointer routing at both motion settings or across four viewport sizes, as applicable.
+
+**Status** — [Kumihimo #761](https://github.com/animu-sphere/kumihimo/issues/761) is open. When upgrading, repeat the press test with Notice and check its status role before removing the [styled Text workaround](screenshots/undo.png).
+
 ## Pause settings and session records
 
 Players can preview a felt color without leaving the pause dialog or advancing game time. On Kumihimo 92d21c03 the [Game UI example](https://github.com/animu-sphere/kumihimo/blob/92d21c03/examples/game-ui/ui/game-ui.kumihimo) shows how to bind a Switch. The board reads the same signal through the HUD, so the host needs no second copy of the setting. The table updates the win count and best time on the winning move. Refreshing the dialog cannot count a win twice.

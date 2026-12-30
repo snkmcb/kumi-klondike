@@ -7,7 +7,7 @@ using namespace kumihimo;
 Table::Table() { sync(); }
 void Table::sync() { hud.update(game.board().score(), int(elapsed), stopped, game.board().won()); }
 void Table::advance(double delta) {
-    take(hud.runtime.advance(hud.runtime.time() + delta));
+    hud.advance(delta);
     if (!animation.origins.empty()) {
         animation.age += delta;
         if (animation.age >= Animation::travel + (animation.flip.pile >= 0 ? Animation::reveal : 0)) animation = {};
@@ -82,13 +82,18 @@ void Table::act(Action a) {
     animation = {};
     cancel();
     if (a == Action::deal) {
+        hud.clearNotice();
         if (focus.pile >= 0) focus = {klondike::stock, 0};
         game = klondike::Game(klondike::deal(std::random_device{}()));
         stopped = started = false;
         elapsed = 0;
     } else if (!game.board().won()) {
         if (a == Action::pause) stopped = !stopped;
-        if (a == Action::undo && !stopped && game.undo() && focus.pile >= 0) focus = top(focus.pile);
+        if (a == Action::undo && !stopped) {
+            const bool restored = game.undo();
+            if (restored && focus.pile >= 0) focus = top(focus.pile);
+            hud.notify(restored ? "Move undone" : "Nothing to undo");
+        }
     }
     sync();
 }

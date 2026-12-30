@@ -36,7 +36,23 @@ void Hud::bindAction(std::string id, std::string label, Action action) {
 }
 
 void Hud::guidance(std::string message) {
+    clearNotice();
     take(runtime.update([&](ui::Change& c) { c.set(mode, std::move(message)); }));
+}
+
+void Hud::notify(std::string message) {
+    take(runtime.update([&](ui::Change& c) { c.set(notice, std::move(message)); }));
+    noticeUntil = runtime.time() + ui::toast_seconds;
+}
+
+void Hud::clearNotice() {
+    if (notice.read().empty()) return;
+    take(runtime.update([&](ui::Change& c) { c.set(notice, std::string{}); }));
+}
+
+void Hud::advance(double delta) {
+    take(runtime.advance(runtime.time() + delta));
+    if (runtime.time() >= noticeUntil) clearNotice();
 }
 
 void Hud::sessionResult(int wins, int bestSeconds) {

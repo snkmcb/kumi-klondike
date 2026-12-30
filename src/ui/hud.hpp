@@ -8,6 +8,9 @@ struct Hud {
     // A supplied shaper must outlive the HUD.
     explicit Hud(kumihimo::Size viewport, kumihimo::TextShaper* shaper = nullptr);
     void guidance(std::string message);
+    void notify(std::string message);
+    void clearNotice();
+    void advance(double delta);
     void sessionResult(int wins, int bestSeconds);
     bool midnight() const { return blueFelt.read(); }
     void update(int score, int seconds, bool stopped, bool finished);
@@ -22,6 +25,8 @@ private:
     void bindAction(std::string id, std::string label, Action action);
     kumihimo::Signal<std::string> stats = runtime.state("stats", std::string{});
     kumihimo::Signal<std::string> mode = runtime.state("mode", std::string{"DRAW 1"});
+    kumihimo::Signal<std::string> notice = runtime.state("notice", std::string{});
+    double noticeUntil = 0;
     kumihimo::Signal<bool> paused = runtime.state("paused", false);
     kumihimo::Signal<bool> won = runtime.state("won", false);
     kumihimo::Signal<bool> blueFelt = runtime.state("blue_felt", false);

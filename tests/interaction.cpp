@@ -192,6 +192,40 @@ void navigationTest(bool controller) {
         require(app::take(t.hud.runtime.semantic(id)).selected == true, "Lost appearance on restart");
 }
 
+void noticeTest() {
+    using app::Action;
+    for (auto motion : {Motion::full, Motion::reduced}) {
+        app::Table t;
+        t.setMotion(motion);
+        auto& ui = t.hud.runtime;
+        t.act(Action::undo);
+        auto status = app::take(ui.semantic("feedback"));
+        require(status.role == SemanticRole::text && status.name == "Nothing to undo" && status.actions.empty(),
+                "Missing empty history feedback");
+        t.advance(4);
+        require(t.elapsed == 0, "Notice started the game clock");
+        t.key(Key::enter);
+        t.act(Action::undo);
+        require(t.focus.pile == klondike::stock && app::take(ui.semantic("feedback")).name == "Move undone",
+                "Undo must replace feedback and retain board focus");
+        t.advance(1);
+        t.key(Key::escape);
+        t.advance(3.75);
+        require(!app::take(ui.semantic("feedback")).enabled && ui.focused() == "resume",
+                "Pause must take precedence over the refreshed notice");
+        t.advance(.25);
+        require(!ui.semantic("feedback") && ui.focused() == "resume" && t.elapsed == 1,
+                "Notice must expire on UI time without disturbing pause");
+        t.key(Key::escape);
+        t.act(Action::undo);
+        t.act(Action::hint);
+        require(t.hint && !ui.semantic("feedback"), "Feedback obscured hint");
+        t.act(Action::undo);
+        t.act(Action::deal);
+        require(!ui.semantic("feedback"), "Stale feedback after new game");
+    }
+}
+
 void appearanceTest() {
     app::Table t;
     auto click = [&](Point pos) {
@@ -228,6 +262,16 @@ void appearanceTest() {
         require(t.stopped && !app::take(t.hud.runtime.semantic("undo")).enabled, "Lost modal routing");
         activate("resume");
         auto large = box("pause");
+        auto undo = box("undo");
+        activate("undo");
+        auto [origin, size] = box("feedback");
+        require(box("undo") == undo && origin.y >= viewport.height - 68 && origin.y + size.height <= viewport.height,
+                "Notice moved Undo or overflowed the bar");
+        Point center{origin.x + size.width / 2, origin.y + size.height / 2};
+        t.point(PointerDown{mouse, center});
+        require(t.boardPress, "Notice intercepted board input");
+        t.point(PointerUp{mouse, center});
+        t.advance(5);
         require(large.origin.x < normal.origin.x - 3 && large.size.height > normal.size.height &&
                     paint(large) != color && t.area(klondike::stock) == stock,
                 "Large HUD lost palette, failed to grow or changed board geometry");
@@ -446,6 +490,7 @@ int main() {
     try {
         interactionTest();
         appearanceTest();
+        noticeTest();
         benchmarkTest();
         hintTest();
         navigationTest(false);

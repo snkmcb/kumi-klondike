@@ -10,10 +10,6 @@ Paused because the [USB DualSense](integration.md#usb-dualsense-experiment) expo
 
 ## P2
 
-### KL-009 — Toast notifications
-
-Give players temporary feedback without intercepting input. Verify display duration, clock behavior, stacking with dialogs, input pass-through and reduced motion.
-
 ### KL-010 — Context menus
 
 Anchor actions to a card. Check positioning as the card moves and near viewport edges, input ownership and dismissal by keyboard and gamepad.
