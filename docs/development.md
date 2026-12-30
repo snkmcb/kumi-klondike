@@ -105,7 +105,7 @@ The same test exercises [English and Japanese labels](integration.md#switching-h
 
 Run `cmake --build build/win --config Release --target compare-renderers` on the same desktop used for smoke testing. The target runs `--smoke` and `--smoke-independent` with synchronization validation. Both use seed 42, full motion and 100% initial scale. The second run draws the felt with the host's [Slang shader](../src/platform/windows/felt.slang). Normal play uses the shared renderer.
 
-The target compares both PPM pairs byte for byte under `build/win/composition/{shared,independent}/`. Inspect the focused first column at 960 × 640 and the paused board at 1100 × 760. Both runs also check hint and focus retention at simulated 125% scale without capturing that frame. See the [composition results](integration.md#independent-felt-pipeline) for device coverage.
+The target compares both PPM pairs byte for byte under `build/win/composition/{shared,independent}/`. Inspect the focused first column at 960 × 640 and the paused board at 1100 × 760. After the captures, both runs send synthetic `WM_DPICHANGED` messages. At 125% they check the 880 × 608 logical viewport, hint and board focus, then click Pause. Back at 100% they check the 960 × 640 viewport and Resume focus, then click Resume. See [display scaling](integration.md#display-scaling) for the limits of this test. See the [composition results](integration.md#independent-felt-pipeline) for device coverage.
 
 ## Replay and measure a frame
 

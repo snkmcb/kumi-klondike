@@ -1098,6 +1098,27 @@ struct App {
                    static_cast<std::streamsize>(captured.pixels.size() * 3));
         require(bool(file), "Cannot write a capture");
     }
+    void simulateDpi(UINT dpi, LONG width, LONG height) {
+        // Windows still draws the non-client area at the real monitor DPI.
+        RECT area{0, 0, width, height}, current{};
+        require(AdjustWindowRectExForDpi(&area, WS_OVERLAPPEDWINDOW, FALSE, 0, GetDpiForWindow(window)) &&
+                    GetWindowRect(window, &current),
+                "Cannot prepare simulated DPI change");
+        OffsetRect(&area, current.left - area.left, current.top - area.top);
+        SendMessageW(window, WM_DPICHANGED, MAKEWPARAM(dpi, dpi), reinterpret_cast<LPARAM>(&area));
+    }
+    void clickHud(std::string_view id, float expectedScale) {
+        for (const auto& node : game.hud.runtime.inspection().elements) {
+            if (node.id != id || !node.geometry) continue;
+            const auto [origin, size] = node.geometry->border_box;
+            const auto pos =
+                point(int((origin.x + 2) * expectedScale), int((origin.y + size.height / 2) * expectedScale));
+            game.point(PointerDown{mouse, pos});
+            game.point(PointerUp{mouse, pos});
+            return;
+        }
+        throw std::runtime_error("Missing HUD control: " + std::string(id));
+    }
     void script() {
         if (screenshots) {
             if (step == 0) prepareScreenshot(game);
@@ -1134,15 +1155,23 @@ struct App {
             require(captures == 2 && game.stopped, "Missing paused capture");
             game.key(Key::enter);
             game.act(Action::hint);
-            scale *= 1.25f;
-            swapchain_stale = true;
+            simulateDpi(120, 1100, 760);
         }
         if (step == 6) {
-            require(game.size.width > 875 && game.size.width < 885, "Unexpected scaled layout");
+            require(game.size == Size{880, 608}, "Unexpected 125% layout");
             require(game.hint && game.hint->to >= 0, "Lost hint on scale change");
             require(!game.stopped && game.focus.pile == klondike::tableau, "Lost keyboard focus on resize");
+            clickHud("pause", 1.25f);
+            require(game.stopped && game.hud.runtime.focused() == "resume", "Pause failed at 125%");
+            simulateDpi(96, 960, 640);
         }
-        if (step++ == 7) quit = true;
+        if (step == 7) {
+            require(game.size == Size{960, 640}, "Unexpected restored layout");
+            require(game.stopped && game.hud.runtime.focused() == "resume", "Lost modal focus on DPI change");
+            clickHud("resume", 1.f);
+            require(!game.stopped, "Resume failed at 100%");
+        }
+        if (step++ == 8) quit = true;
     }
 };
 } // namespace

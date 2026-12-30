@@ -6,7 +6,12 @@ Move an entry to [current tasks](current.md) when work begins. Follow the [task 
 
 ### KL-004 — Physical input and display scaling
 
-Paused because the [USB DualSense](integration.md#usb-dualsense-experiment) exposed no XInput slot. Resume with a physical XInput controller to verify navigation, repeat, disconnection, reconnection and focus recovery in the normal game. Check moving between monitors with different DPI settings separately. Record results and identify any untested cases.
+Paused after the [simulated DPI round trip](integration.md#display-scaling). Both monitors reported 96 DPI and all four XInput slots returned 1167. The [USB DualSense](integration.md#usb-dualsense-experiment) did not expose an XInput slot.
+
+Resume either check independently in normal play. Record the hardware, results and any untested cases.
+
+- With a physical XInput controller, verify navigation, repeat, disconnection, reconnection and focus recovery.
+- Move the window between displays with different scaling and back. Check hint and board focus retention, click Pause on the second display, then check Resume focus and activation on return.
 
 ## P3
 
