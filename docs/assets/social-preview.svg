@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1280" height="640" viewBox="0 0 1280 640">
+<title>Kumi Klondike — Draw-one solitaire for Windows</title>
+<defs>
+  <linearGradient id="felt" x2=".9" y2="1">
+    <stop stop-color="#123d3d"/><stop offset=".7" stop-color="#09282b"/><stop offset="1" stop-color="#051d23"/>
+  </linearGradient>
+  <pattern id="weave" width="44" height="62" patternUnits="userSpaceOnUse">
+    <path d="M0 31 22 0 44 31 22 62Z" fill="none" stroke="#98c2af" opacity=".08" stroke-width="1.2"/>
+  </pattern>
+  <linearGradient id="shade"><stop stop-color="#02181a" stop-opacity="0"/><stop offset="1" stop-color="#02181a" stop-opacity=".68"/></linearGradient>
+</defs>
+<rect width="1280" height="640" fill="url(#felt)"/>
+<rect width="1280" height="640" fill="url(#weave)"/>
+<g transform="translate(740 -168) rotate(7) scale(1.18)">
+ <rect x="-58" y="0" width="58" height="800" fill="url(#shade)"/>
+ <rect x="-4" y="0" width="6" height="800" fill="#ebbf73"/>
+ <image width="1200" height="800" xlink:href="../screenshots/gameplay.png"/>
+</g>
+<image x="155" y="103" width="96" height="96" xlink:href="../../src/platform/windows/resources/klondike.svg"/>
+<path d="M269 151H372" stroke="#e4b873" stroke-width="2"/>
+<path fill="#e4b873" d="M392 142l7 9-7 9-7-9z"/>
+<!-- Position the Georgia Bold glyphs individually so their serifs stay separate at thumbnail size. -->
+<g font-family="Georgia" font-weight="bold" font-size="96" fill="#fffcf6" transform="translate(159 0)">
+ <text x="0 80 146 244" y="311">Kumi</text>
+ <text x="0 85 117 177 242 308 344 405" y="415">Klondike</text>
+</g>
+<text x="164" y="509" fill="#bcdfd4" font-family="Segoe UI" font-size="29" font-weight="600">Draw-one solitaire for Windows</text>
+</svg>
