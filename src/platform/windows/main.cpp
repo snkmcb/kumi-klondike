@@ -1082,7 +1082,7 @@ struct App {
         vkUnmapMemory(device, readback.memory);
         ++captures;
         if (screenshots) {
-            writeScreenshot(game.stopped, extent.width, extent.height, captured.pixels);
+            writeScreenshot(captures - 1, extent.width, extent.height, captured.pixels);
             return;
         }
         std::ofstream file("klondike-" + std::to_string(captures) + ".ppm", std::ios::binary);
@@ -1096,7 +1096,13 @@ struct App {
             if (step == 0) prepareScreenshot(game);
             if (step == 1) preparePauseScreenshot(game);
             if (step == 2) {
-                require(captures == 2 && game.stopped, "Missing documentation capture");
+                require(captures == 2 && game.stopped, "Missing pause screenshot");
+                game.key(Key::enter);
+                game.act(Action::undo);
+            }
+            if (step == 3) {
+                require(captures == 3 && take(game.hud.runtime.semantic("feedback")).name == "Move undone",
+                        "Missing Undo screenshot");
                 quit = true;
                 return;
             }

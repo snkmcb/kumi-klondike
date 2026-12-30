@@ -177,8 +177,8 @@ After the [Windows build](../README.md#build-on-windows) is configured, run this
 cmake --build build/win --config Release --target screenshots
 ```
 
-The target builds the current game, opens a window briefly and reads two 1200 × 800 frames directly from Vulkan at 100% scale. It needs a Windows desktop and Vulkan device. It stages PNGs in `build/win/screenshots/` and copies changed files into `docs/screenshots/` after a successful run. Ordinary builds and smoke tests leave the documentation images alone.
+The target builds the current game, opens a window briefly and reads three 1200 × 800 frames directly from Vulkan at 100% scale. It needs a Windows desktop and Vulkan device. It stages PNGs in `build/win/screenshots/` and copies changed files into `docs/screenshots/` after a successful run. Ordinary builds and smoke tests leave the documentation images alone.
 
-Inspect [gameplay](screenshots/gameplay.png) for legible card corners, the selected five of hearts and the highlighted six of spades. Check the [pause screen](screenshots/paused.png) for a centered dialog, visible focus and matching score and time. Include changed PNGs in the same pull request as the visual change. Keep these paths stable so links continue to work.
+Inspect [gameplay](screenshots/gameplay.png) for legible card corners, the selected five of hearts and the highlighted six of spades. Check the [pause screen](screenshots/paused.png) for a centered dialog, visible focus and matching score and time. After Resume, check the [Undo notice](screenshots/undo.png) for “Move undone” in the bottom bar with the same theme and HUD size. Include changed PNGs in the same pull request as the visual change. Keep these paths stable so links continue to work.
 
 The [capture scenario](../src/platform/windows/screenshots.cpp) uses a fixed deal, pointer events and scripted game time. After the gameplay capture it uses keyboard input to enable Night theme and Large HUD and return focus to Resume. Normal games still use shuffled decks and real time. Update the scenario and README alt text together if the featured interaction changes. Fonts and drivers can affect pixels across machines.

@@ -10,7 +10,7 @@ The [Release ZIP check](development.md#package-for-windows) passed on an RTX A50
 
 ## Baseline
 
-The Windows build uses [Kumihimo v0.12.2](https://github.com/animu-sphere/kumihimo/tree/321a7ccbdab32474dda85518a2336e3383de598b). The Win32 and Vulkan host in [main.cpp](../src/platform/windows/main.cpp) adapts the upstream Game UI window example under [Apache 2.0](../licenses/Kumihimo.txt). The build also includes the settings starter's Win32 glyph rasterizer. These example paths tie the host to a source checkout.
+The Windows build uses [Kumihimo v0.12.3](https://github.com/animu-sphere/kumihimo/tree/2a354a5d019c81770132a2d6f0960b43a7f0bbd4). The Win32 and Vulkan host in [main.cpp](../src/platform/windows/main.cpp) adapts the upstream Game UI window example under [Apache 2.0](../licenses/Kumihimo.txt). The build also includes the settings starter's Win32 glyph rasterizer. These example paths tie the host to a source checkout.
 
 [Kumihimo #753](https://github.com/animu-sphere/kumihimo/issues/753) (withdrawn, closed) proposed a shared presentation adapter. The [UI portability requirement](architecture.md) already holds for this experiment. Both paths use the same HUD and dialog sources in `ui/` and `src/ui/`. The Vulkan annotations in [felt.slang](../src/platform/windows/felt.slang) belong to the game renderer. Both paths use Vulkan, so portability across graphics APIs remains unverified.
 
@@ -65,21 +65,11 @@ The first host shader used `SV_VertexID`. Slang emitted a BaseVertex read and va
 
 ## Undo feedback and pointer ownership
 
-On Kumihimo v0.12.2 (`321a7ccb`), the HUD uses the [Toast guide](https://github.com/animu-sphere/kumihimo/blob/321a7ccb/docs/guides/toast.md) lifetime of five seconds. Each Undo replaces the previous message and resets its deadline on the UI clock. Pause stops game time while the message expires behind the dialog. A hint or a new deal clears it immediately. Both motion settings use a static label.
+**Resolved in v0.12.3.** [Kumihimo #761](https://github.com/animu-sphere/kumihimo/issues/761) closed with [#762](https://github.com/animu-sphere/kumihimo/pull/762) at [ed5f7b73](https://github.com/animu-sphere/kumihimo/commit/ed5f7b739067b3efc8d688a5a685d5641d2e8101). On v0.12.2, pressing the center of a Notice claimed the press even inside a pointer-transparent row. Setting `pointer_through` on Notice produced a `view_property` diagnostic. A styled Text let the press through but lost the status role.
 
-### Let passive Notice content pass pointer input through
+The [HUD](../ui/hud.kumihimo) now sets `pointer_through: true` on the bottom row and its [Notice](screenshots/undo.png). As the [Toast guide](https://github.com/animu-sphere/kumihimo/blob/2a354a5d/docs/guides/toast.md) explains, the setting covers the passive parts of a Notice while leaving buttons interactive. The host still owns the five-second deadline on the UI clock. Each Undo resets it. A hint or new deal clears the message.
 
-**Area** — Input / focus. The view schema and widget lowering in Kumihimo core own this choice.
-
-**Use case** — A HUD should be able to report a result over a game surface while leaving the next press to the game. On Windows x64 with MSVC, replace the feedback Text in [the HUD](../ui/hud.kumihimo) with `Notice { id: feedback  width: 220  message: notice }`. Leave the enclosing Row and its ancestors pointer transparent. Press Undo, then press the center of the message. The [interaction test](../tests/interaction.cpp) fails with `Notice intercepted board input`. Adding `pointer_through: true` to Notice produces `view_property` with “Notice has no `pointer_through`.” This is a limitation of the documented widget properties.
-
-**Proposed behavior** — Allow an opt-in `pointer_through` on Notice. Apply it to the card, mark, body and message while keeping action and dismiss buttons interactive. Preserve the current default and live-region semantics.
-
-**Acceptance** — Over a transparent root, dispatch a press and release on the message and mark. Both events should remain unclaimed and the named status should remain in the semantic tree. Verify a dismiss button still claims its press and activates once. A modal must still block the game.
-
-**Alternatives and constraints** — The game uses a styled Text and sets `pointer_through` on both the label and bar. This keeps the message readable in the semantic tree but loses the status role. Filtering hits by host coordinates would duplicate layout and modal routing. The interaction suite checks the label, clock, modal focus and pointer routing at both motion settings or across four viewport sizes, as applicable.
-
-**Status** — [Kumihimo #761](https://github.com/animu-sphere/kumihimo/issues/761) is open. When upgrading, repeat the press test with Notice and check its status role before removing the [styled Text workaround](screenshots/undo.png).
+On v0.12.3 (`2a354a5d`, Windows x64 Release), the [interaction test](../tests/interaction.cpp) repeated the center press and checked the mark and message at four viewport sizes with Large HUD. Each press reached the board and each release ended the gesture. Both Undo results expose a named status. With full and reduced motion, the notice expired behind the pause dialog while Resume retained focus.
 
 ## Pause settings and session records
 
@@ -99,7 +89,7 @@ The [modal guide](https://github.com/animu-sphere/kumihimo/blob/92d21c03/docs/gu
 
 Players use the same board focus with a keyboard or controller. The [Windows adapter](../src/platform/windows/gamepad.hpp) polls one XInput slot while the window is in the foreground. Losing focus or disconnecting resets held input. When no device is available the host scans at most once per second.
 
-The [Vulkan menu navigator](https://github.com/animu-sphere/kumihimo/blob/321a7ccb/examples/vulkan-menu/host/gamepad.hpp) handles stick thresholds, directional repeat and A/B press edges. The table routes dialog activation and cancellation with `CommandSource::gamepad`. Undo, New Game and Hint use local X/Y/RB press edges during play.
+The [Vulkan menu navigator](https://github.com/animu-sphere/kumihimo/blob/2a354a5d/examples/vulkan-menu/host/gamepad.hpp) handles stick thresholds, directional repeat and A/B press edges. The table routes dialog activation and cancellation with `CommandSource::gamepad`. Undo, New Game and Hint use local X/Y/RB press edges during play.
 
 ### USB DualSense experiment
 

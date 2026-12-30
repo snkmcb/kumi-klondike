@@ -10,6 +10,7 @@ The game and interaction test mount the same view. [Hud](../src/ui/hud.cpp) reso
 | --- | --- | --- |
 | `stats` | string | Score and elapsed whole seconds formatted by the host |
 | `mode` | string | Draw mode or instructions for the current hint |
+| `notice` | string | Latest Undo result, empty when the mode should be shown |
 | `paused` | bool | The table has suspended play |
 | `won` | bool | The foundations hold all 52 cards |
 | `session` | string | Wins and fastest winning time since launch |

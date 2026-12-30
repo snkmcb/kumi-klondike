@@ -84,7 +84,7 @@ if(KLONDIKE_APP)
     COMMAND "${CMAKE_COMMAND}" -E chdir "${capture_dir}" "$<TARGET_FILE:klondike>" --screenshots
     COMMAND "${CMAKE_COMMAND}" -E make_directory "${docs_dir}"
     COMMAND "${CMAKE_COMMAND}" -E copy_if_different
-      "${capture_dir}/gameplay.png" "${capture_dir}/paused.png" "${docs_dir}"
+      "${capture_dir}/gameplay.png" "${capture_dir}/paused.png" "${capture_dir}/undo.png" "${docs_dir}"
     DEPENDS klondike
     VERBATIM)
 endif()
